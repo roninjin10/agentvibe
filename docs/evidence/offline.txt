@@ -1,6 +1,4 @@
 Network namespace: loopback only
-examples/triage-router.agent(36,59): warning EK4802: Effect.provide(model) infers an Effect in a plain function's generic parameter, so the function receives the unrun program instead of its result.
-  Run the Effect with try where it is constructed, or write the Effect type argument explicitly to pass the program itself.
 
 > agentvibe@0.1.0 test
 > npm run build && node --test test/*.test.mjs
@@ -9,16 +7,14 @@ examples/triage-router.agent(36,59): warning EK4802: Effect.provide(model) infer
 > agentvibe@0.1.0 build
 > node bin/agentvibe.mjs build examples/*.agent
 
-examples/triage-router.agent(36,59): warning EK4802: Effect.provide(model) infers an Effect in a plain function's generic parameter, so the function receives the unrun program instead of its result.
-  Run the Effect with try where it is constructed, or write the Effect type argument explicitly to pass the program itself.
 .agentvibe/build
-✔ all example mappings point at identical UTF-16 source spans (70.120756ms)
-✔ ordinary Vibe is an identity projection, including declaration lookalikes (5.44235ms)
-✔ policy diagnostics retain their source location and emit no code (6.600239ms)
-✔ native Vibe reports a type error at the copied source expression (1178.135949ms)
-✔ a ladder cannot smuggle additional rungs past its declared bound (6.5341ms)
-✔ typed teams and user bindings keep their meaning after projection (7.95369ms)
-✔ only module specifiers are rewritten, including escaped physical lines (12.18751ms)
+✔ all example mappings point at identical UTF-16 source spans (76.820897ms)
+✔ ordinary Vibe is an identity projection, including declaration lookalikes (9.493875ms)
+✔ policy diagnostics retain their source location and emit no code (6.037283ms)
+✔ native Vibe reports a type error at the copied source expression (1754.742407ms)
+✔ a ladder cannot smuggle additional rungs past its declared bound (4.264062ms)
+✔ typed teams and user bindings keep their meaning after projection (1.1173ms)
+✔ only module specifiers are rewritten, including escaped physical lines (10.399645ms)
 baseline exit 0
 RefundQuality  eligible-order  exact 1.00  (baseline 1.00)
 RefundQuality  outside-window  exact 1.00  (baseline 1.00)
@@ -28,22 +24,22 @@ RefundQuality  eligible-order  exact 1.00  (baseline 1.00)
 RefundQuality  outside-window  exact 0.00  (baseline 1.00)
 1 suite, 2 cases, 1 regressed. 0 model calls.
 RefundQuality  failed: min_below_threshold: threshold 1, actual 0; regression for outside-window/exact (0d0094ad)
-✔ native eval passes twice, then rejects a changed business decision against the same baseline (7346.716483ms)
-✔ QuickJS preserves cell state, rejects bad inputs before dispatch and has no ambient host globals (111.385573ms)
-✔ stream reports calls and persistent state in order; maxTurns stops a non-finishing model (26.688579ms)
-✔ refund POST reaches a loopback peer with the credential and echoes are scrubbed in cell events (108.574033ms)
-[09:09:12.719] INFO (#27): secrets.egress {
+✔ native eval passes twice, then rejects a changed business decision against the same baseline (11535.76624ms)
+✔ QuickJS preserves cell state, rejects bad inputs before dispatch and has no ambient host globals (162.788448ms)
+✔ stream reports calls and persistent state in order; maxTurns stops a non-finishing model (37.384638ms)
+✔ refund POST reaches a loopback peer with the credential and echoes are scrubbed in cell events (171.377162ms)
+[09:12:00.370] INFO (#27): secrets.egress {
   host: 'refunds.example.com',
   method: 'POST',
   outcome: 'forwarded',
   secrets: 'REFUND_TOKEN'
 }
-✔ a second support run recalls the previous receipt within the UTF-8 byte budget (45.430808ms)
-✔ panel recommendations drive each of the three ReviewLoop outcomes (393.281187ms)
-✔ triage stops at the first accepted rung and both agent entry points enforce filesystem denial (124.481962ms)
-✔ the actual ordered Model.use layer retries a 503 at the second provider (75.074575ms)
-✔ recorded prompts are consumed exactly once by Experimental.Test.replay (13.858979ms)
-✔ native debate is round-bounded and Saga compensates completed work (1.35138ms)
+✔ a second support run recalls the previous receipt within the UTF-8 byte budget (89.052962ms)
+✔ panel recommendations drive each of the three ReviewLoop outcomes (446.309023ms)
+✔ triage stops at the first accepted rung and both agent entry points enforce filesystem denial (193.133652ms)
+✔ the actual ordered Model.use layer retries a 503 at the second provider (99.712497ms)
+✔ recorded prompts are consumed exactly once by Experimental.Test.replay (6.712433ms)
+✔ native debate is round-bounded and Saga compensates completed work (2.546361ms)
 ℹ tests 17
 ℹ suites 0
 ℹ pass 17
@@ -51,14 +47,12 @@ RefundQuality  failed: min_below_threshold: threshold 1, actual 0; regression fo
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 7415.312128
+ℹ duration_ms 11630.280346
 
 > agentvibe@0.1.0 eval
 > node bin/agentvibe.mjs eval examples/*.agent
 
-examples/triage-router.agent(36,59): warning EK4802: Effect.provide(model) infers an Effect in a plain function's generic parameter, so the function receives the unrun program instead of its result.
-  Run the Effect with try where it is constructed, or write the Effect type argument explicitly to pass the program itself.
-[09:09:19.957] INFO (#8): secrets.egress {
+[09:12:11.752] INFO (#8): secrets.egress {
   host: 'refunds.example.com',
   method: 'POST',
   outcome: 'forwarded',
@@ -94,7 +88,7 @@ RefundQuality  outside-window  exact 1.00  (baseline 1.00)
 }
 agentvibe-0.1.0.tgz
 
-added 27 packages in 2s
+added 27 packages in 4s
 npm warn install-scripts 1 package has install scripts not yet covered by allowScripts:
 npm warn install-scripts   dprint@0.64.3 (postinstall: node ./install.cjs)
 npm warn install-scripts

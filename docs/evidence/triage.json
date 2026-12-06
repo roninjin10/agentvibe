@@ -83,8 +83,8 @@
     {
       "kind": "team",
       "name": "Triage",
-      "line": 44,
-      "endLine": 48,
+      "line": 48,
+      "endLine": 52,
       "pattern": "escalation",
       "maxRounds": 3,
       "slots": {
@@ -146,8 +146,8 @@
     {
       "kind": "team",
       "name": "Triage",
-      "line": 44,
-      "endLine": 48,
+      "line": 48,
+      "endLine": 52,
       "pattern": "escalation",
       "maxRounds": 3,
       "slots": {
@@ -158,8 +158,8 @@
     {
       "kind": "agent",
       "name": "FileAudit",
-      "line": 56,
-      "endLine": 58,
+      "line": 60,
+      "endLine": 62,
       "maxTurns": 1,
       "output": "ReadAttempt",
       "model": [

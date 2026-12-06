@@ -151,11 +151,20 @@ test("a second support run recalls the previous receipt within the UTF-8 byte bu
       });
       const rows = yield* Memory.recall({
         banks: ["agent-support"],
-        query: "order",
+        query: "order refund receipt",
         maxBytes: 2048,
       });
       assert.ok(Buffer.byteLength(JSON.stringify(rows)) <= 2048);
-      yield* desk.Support.run("order").pipe(Effect.provide(observer));
+      assert.equal(rows[0]?.key, "order-41");
+      const partial = rows.find((row) => row.key === "oversize");
+      assert.ok(partial?.text.includes("🌱"));
+      assert.ok(
+        Buffer.byteLength(partial.text) <
+          Buffer.byteLength("order " + "🌱".repeat(1024)),
+      );
+      yield* desk.Support.run("order refund receipt").pipe(
+        Effect.provide(observer),
+      );
     }).pipe(
       Effect.provide(Memory.test),
       Effect.provide(desk.vault),

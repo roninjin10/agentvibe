@@ -33,8 +33,12 @@ effect function fast(issue: string) {
 effect function small(issue: string) {
   const confident = issue.includes("tracking") ? "true" : "false"
   const model = (try Offline) ? scripted(["done({queue:'delivery', confident:" + confident + "})"]) : Small.model
-  const attempt = try Effect.result(Small.run(issue).pipe(Effect.provide(model)))
-  return attempt._tag === "Success" ? attempt.success.output : {queue:"unassigned", confident:false}
+  const classification = effect {
+    provide model {
+      return (try Small.run(issue)).output
+    }
+  }
+  return classification catch () => ({queue:"unassigned", confident:false})
 }
 effect function frontier(issue: string) {
   const model = (try Offline) ? scripted(["done({queue:'incident', confident:true})"]) : Frontier.model
