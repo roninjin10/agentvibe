@@ -1,0 +1,63 @@
+# AgentVibe
+
+[![CI](https://github.com/roninjin10/agentvibe/actions/workflows/ci.yml/badge.svg)](https://github.com/roninjin10/agentvibe/actions/workflows/ci.yml)
+
+Write a bounded agent, a review team and a quality gate in a VibeLang module. AgentVibe checks their declarations, then lets VibeLang 0.0.16 typecheck and compile the program. The emitted JavaScript uses Effect 4.1.6 and Vibe's real experimental runtime.
+
+```ts
+schema Assignment { queue: string; confident: boolean }
+
+agent Router {
+  model ["openrouter:triage-primary", "cerebras:triage-secondary"]
+  system "Route an incident to the responsible team."
+  maxTurns 3
+  policy { allow ["model:call:*"]; deny ["fs:read:/workspace/secrets/**"] }
+  output Assignment
+}
+```
+
+Each model turn executes a fenced JavaScript cell in QuickJS. The cell can call the agent's typed tools and finish with `done(value)`. Ordinary Vibe functions, schemas, imports and Effect layers work alongside the new declarations.
+
+## Run the examples
+
+From a checkout in a Node 24 Linux development environment:
+
+```sh
+npm ci
+npm run build
+node examples/run.mjs
+npm run eval
+```
+
+| Program | What executes |
+| --- | --- |
+| [Customer support](examples/support-desk.agent) | An eligibility agent and a refund agent, a scoped memory recall, a host-bound POST with an idempotency key, a streamed receipt and two scored business decisions |
+| [Code and spec review](examples/code-review-team.agent) | Three concurrent reviewer sessions, a moderator agent and a revision loop that distinguishes approval, a repeated draft and an exhausted budget |
+| [Incident triage](examples/triage-router.agent) | A fast classifier, a small specialist and a frontier seat chain. The workspace policy vetoes reads below the secrets directory. |
+
+The examples supply scripted models. The test suite also runs exact prompt replay and exercises HTTP 503 failover using both real provider adapters and a deterministic HTTP peer. Authenticated provider calls are available through the generated agent's `.live` method.
+
+## CLI
+
+```sh
+node bin/agentvibe.mjs lower examples/support-desk.agent
+node bin/agentvibe.mjs inspect examples/code-review-team.agent
+node bin/agentvibe.mjs check examples/*.agent
+node bin/agentvibe.mjs build examples/*.agent
+node bin/agentvibe.mjs eval examples/*.agent
+node bin/agentvibe.mjs prompt
+```
+
+Builds place runnable ES modules, declarations and eval companions under `.agentvibe/build`, preserving project-relative paths. A packed installation exposes the same commands as `agentvibe`. Use `npm pack` to produce the installable tarball.
+
+## Verify
+
+```sh
+npm test
+# After npm ci, on Linux with user and network namespaces:
+bash scripts/offline.sh bash scripts/verify.sh
+```
+
+The second command runs with only the loopback network interface. It runs the tests and native eval gates, compares complete output from two executions of the three examples, and installs the packed CLI into a separate consumer using npm's offline cache. The regression test modifies the business decision in a temporary copy and asserts the exact native failure diagnostic. [Execution receipts](docs/evidence/README.md)
+
+See the [language reference](docs/language.md) for the lowering contract and the [authoring skill](SKILL.md) for the short workflow.
