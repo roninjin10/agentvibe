@@ -1,0 +1,43 @@
+{
+  "name": "agentvibe",
+  "version": "0.1.0",
+  "description": "Bounded multi-agent programs on VibeLang",
+  "type": "module",
+  "license": "MIT",
+  "repository": "github:roninjin10/agentvibe",
+  "bin": {
+    "agentvibe": "./bin/agentvibe.mjs"
+  },
+  "exports": {
+    "./lower": "./src/lower.mjs",
+    "./runtime": "./runtime/index.js",
+    "./testing": "./runtime/testing.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "runtime",
+    "examples",
+    "docs/language.md",
+    "SKILL.md"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "node bin/agentvibe.mjs build examples/*.agent",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "eval": "node bin/agentvibe.mjs eval examples/*.agent"
+  },
+  "dependencies": {
+    "effect": "4.1.6",
+    "@effect/platform-node": "4.1.6",
+    "vibelang-runtime": "0.0.16",
+    "vibelang": "0.0.16",
+    "@types/node": "24.10.1",
+    "typescript": "5.9.3"
+  },
+  "overrides": {
+    "@effect/platform-node-shared": "4.1.6"
+  }
+}

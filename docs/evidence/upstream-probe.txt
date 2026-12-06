@@ -1,0 +1,3 @@
+support-probe  order  contains 0.00  (baseline 1.00)
+support-probe  failed: min_below_threshold: threshold 1, actual 0; regression for order/contains (269ab237)
+1 suite, 1 case, 1 regressed. 0 model calls.
