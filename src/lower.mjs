@@ -39,7 +39,7 @@ const isCap = (value) =>
 const words = (value) => value.split(" ").filter(Boolean);
 
 export function analyze({ source, fileName }) {
-  const { tokens: t, point } = scan(source);
+  const { tokens: t, point, moduleSpecifiers } = scan(source);
   const separators = [],
     edits = [],
     diagnostics = [],
@@ -470,17 +470,31 @@ export function analyze({ source, fileName }) {
     return close;
   }
   for (const token of t) {
-    const i = token.index,
-      prev = t[i - 1];
-    const moduleString =
-      token.string &&
-      (prev?.text === "from" ||
-        prev?.text === "import" ||
-        (prev?.text === "(" && t[i - 2]?.text === "import"));
-    if (moduleString) {
-      imports.push(token.string);
-      if (token.string.endsWith(".agent"))
-        replace(token, JSON.stringify(token.string.slice(0, -6) + ".vibe"));
+    if (!moduleSpecifiers.has(token.start) || token.string === undefined)
+      continue;
+    imports.push(token.string);
+    if (!token.string.endsWith(".agent")) continue;
+    if (token.text.slice(0, -1).endsWith(".agent")) {
+      edits.push({ start: token.end - 7, end: token.end - 1, text: ".vibe" });
+      continue;
+    }
+    // Escaped extensions can straddle a physical line. Leave each original
+    // line ending in place and put the decoded path on the final string line.
+    const quoted = JSON.stringify(token.string.slice(0, -6) + ".vibe")
+      .replaceAll("\u2028", "\\u2028")
+      .replaceAll("\u2029", "\\u2029");
+    const parts = [...token.text.matchAll(/[^\r\n\u2028\u2029]+/g)];
+    for (const [index, part] of parts.entries()) {
+      const text =
+        parts.length === 1
+          ? quoted
+          : index === 0
+            ? '"\\'
+            : index === parts.length - 1
+              ? quoted.slice(1)
+              : "\\";
+      const start = token.start + part.index;
+      edits.push({ start, end: start + part[0].length, text });
     }
   }
   for (let i = 0; i < t.length; i++) {

@@ -12,12 +12,13 @@ examples/triage-router.agent(36,59): warning EK4802: Effect.provide(model) infer
 examples/triage-router.agent(36,59): warning EK4802: Effect.provide(model) infers an Effect in a plain function's generic parameter, so the function receives the unrun program instead of its result.
   Run the Effect with try where it is constructed, or write the Effect type argument explicitly to pass the program itself.
 .agentvibe/build
-✔ all example mappings point at identical UTF-16 source spans (46.993446ms)
-✔ ordinary Vibe is an identity projection, including declaration lookalikes (2.885101ms)
-✔ policy diagnostics retain their source location and emit no code (3.454475ms)
-✔ native Vibe reports a type error at the copied source expression (977.943716ms)
-✔ a ladder cannot smuggle additional rungs past its declared bound (7.611376ms)
-✔ typed teams and user bindings keep their meaning after projection (0.919751ms)
+✔ all example mappings point at identical UTF-16 source spans (70.120756ms)
+✔ ordinary Vibe is an identity projection, including declaration lookalikes (5.44235ms)
+✔ policy diagnostics retain their source location and emit no code (6.600239ms)
+✔ native Vibe reports a type error at the copied source expression (1178.135949ms)
+✔ a ladder cannot smuggle additional rungs past its declared bound (6.5341ms)
+✔ typed teams and user bindings keep their meaning after projection (7.95369ms)
+✔ only module specifiers are rewritten, including escaped physical lines (12.18751ms)
 baseline exit 0
 RefundQuality  eligible-order  exact 1.00  (baseline 1.00)
 RefundQuality  outside-window  exact 1.00  (baseline 1.00)
@@ -27,37 +28,37 @@ RefundQuality  eligible-order  exact 1.00  (baseline 1.00)
 RefundQuality  outside-window  exact 0.00  (baseline 1.00)
 1 suite, 2 cases, 1 regressed. 0 model calls.
 RefundQuality  failed: min_below_threshold: threshold 1, actual 0; regression for outside-window/exact (0d0094ad)
-✔ native eval passes twice, then rejects a changed business decision against the same baseline (6528.270974ms)
-✔ QuickJS preserves cell state, rejects bad inputs before dispatch and has no ambient host globals (94.705421ms)
-✔ stream reports calls and persistent state in order; maxTurns stops a non-finishing model (20.239774ms)
-✔ refund POST reaches a loopback peer with the credential and echoes are scrubbed in cell events (77.746402ms)
-[09:06:09.205] INFO (#27): secrets.egress {
+✔ native eval passes twice, then rejects a changed business decision against the same baseline (7346.716483ms)
+✔ QuickJS preserves cell state, rejects bad inputs before dispatch and has no ambient host globals (111.385573ms)
+✔ stream reports calls and persistent state in order; maxTurns stops a non-finishing model (26.688579ms)
+✔ refund POST reaches a loopback peer with the credential and echoes are scrubbed in cell events (108.574033ms)
+[09:09:12.719] INFO (#27): secrets.egress {
   host: 'refunds.example.com',
   method: 'POST',
   outcome: 'forwarded',
   secrets: 'REFUND_TOKEN'
 }
-✔ a second support run recalls the previous receipt within the UTF-8 byte budget (32.311446ms)
-✔ panel recommendations drive each of the three ReviewLoop outcomes (255.93123ms)
-✔ triage stops at the first accepted rung and both agent entry points enforce filesystem denial (103.837419ms)
-✔ the actual ordered Model.use layer retries a 503 at the second provider (38.980707ms)
-✔ recorded prompts are consumed exactly once by Experimental.Test.replay (2.69085ms)
-✔ native debate is round-bounded and Saga compensates completed work (0.991839ms)
-ℹ tests 16
+✔ a second support run recalls the previous receipt within the UTF-8 byte budget (45.430808ms)
+✔ panel recommendations drive each of the three ReviewLoop outcomes (393.281187ms)
+✔ triage stops at the first accepted rung and both agent entry points enforce filesystem denial (124.481962ms)
+✔ the actual ordered Model.use layer retries a 503 at the second provider (75.074575ms)
+✔ recorded prompts are consumed exactly once by Experimental.Test.replay (13.858979ms)
+✔ native debate is round-bounded and Saga compensates completed work (1.35138ms)
+ℹ tests 17
 ℹ suites 0
-ℹ pass 16
+ℹ pass 17
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 6587.045726
+ℹ duration_ms 7415.312128
 
 > agentvibe@0.1.0 eval
 > node bin/agentvibe.mjs eval examples/*.agent
 
 examples/triage-router.agent(36,59): warning EK4802: Effect.provide(model) infers an Effect in a plain function's generic parameter, so the function receives the unrun program instead of its result.
   Run the Effect with try where it is constructed, or write the Effect type argument explicitly to pass the program itself.
-[09:06:15.762] INFO (#8): secrets.egress {
+[09:09:19.957] INFO (#8): secrets.egress {
   host: 'refunds.example.com',
   method: 'POST',
   outcome: 'forwarded',

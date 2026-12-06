@@ -13,7 +13,7 @@ export function scan(source) {
   const tokens = [];
   const groups = [];
   const starts = [0];
-  for (const end of source.matchAll(/\r\n|[\n\r]/g))
+  for (const end of source.matchAll(/\r\n|[\n\r\u2028\u2029]/g))
     starts.push(end.index + end[0].length);
   function point(offset) {
     let lo = 0,
@@ -27,6 +27,7 @@ export function scan(source) {
   }
   // Use the host parser's regex spans even in ordinary control-flow statements.
   const regex = new Set();
+  const moduleSpecifiers = new Set();
   const tree = ts.createSourceFile(
     "module.ts",
     source,
@@ -35,6 +36,19 @@ export function scan(source) {
   );
   function collect(node) {
     if (ts.isRegularExpressionLiteral(node)) regex.add(node.getStart(tree));
+    let specifier;
+    if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node))
+      specifier = node.moduleSpecifier;
+    else if (
+      ts.isCallExpression(node) &&
+      node.expression.kind === K.ImportKeyword
+    )
+      specifier = node.arguments[0];
+    else if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument))
+      specifier = node.argument.literal;
+    else if (ts.isExternalModuleReference(node)) specifier = node.expression;
+    if (specifier && ts.isStringLiteralLike(specifier))
+      moduleSpecifiers.add(specifier.getStart(tree));
     ts.forEachChild(node, collect);
   }
   collect(tree);
@@ -81,7 +95,7 @@ export function scan(source) {
       open.close = token.index;
     }
   }
-  return { tokens, point };
+  return { tokens, point, moduleSpecifiers };
 }
 
 // Apply non-overlapping, single-line replacements. Only original characters
@@ -94,9 +108,11 @@ export function project(source, edits, point) {
   const segments = [];
   function copy(end) {
     const original = source.slice(cursor, end);
-    for (const match of original.matchAll(/\r\n|[\r\n]|[^\r\n]+/g)) {
+    for (const match of original.matchAll(
+      /\r\n|[\r\n\u2028\u2029]|[^\r\n\u2028\u2029]+/g,
+    )) {
       const chunk = match[0];
-      if (/^[\r\n]/.test(chunk)) {
+      if (/^[\r\n\u2028\u2029]/.test(chunk)) {
         line++;
         column = 1;
       } else {

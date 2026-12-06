@@ -102,3 +102,18 @@ test("typed teams and user bindings keep their meaning after projection", () => 
       result.code.includes("Escalation.run(ticket,"),
   );
 });
+
+test("only module specifiers are rewritten, including escaped physical lines", () => {
+  const ordinary =
+    'const from = "base"; const value = from\n"./unchanged.agent";\nconst x = some.import("./ordinary.agent")';
+  assert.equal(compile(ordinary).code, ordinary);
+  const source =
+    'import { x } from "./child.ag\\\r\n\\u0065nt"\r\nexport const n = x\u2028';
+  const result = compile(source);
+  assert.deepEqual(result.diagnostics, []);
+  assert.ok(result.code.includes("child.vibe"));
+  assert.equal(result.code.split("\r\n").length, source.split("\r\n").length);
+  const last = result.segments.at(-1);
+  assert.equal(last.lowered.line, 3);
+  assert.equal(last.source.line, 3);
+});
