@@ -1,0 +1,27 @@
+schema Report { total: number; rejected: boolean; hostGlobals: string }
+const Add = Tool.make("add", {description:"Add one to a number", parameters:Schema.Struct({n:Schema.Number}), success:Schema.Number})
+const MathKit = Toolkit.make(Add)
+export let invoked = 0
+toolkit Numbers = MathKit.pipe(Effect.provide(MathKit.toLayer({
+  add: ({n}) => Effect.sync(() => { invoked++; return n+1 })
+})))
+agent Counter {
+  model ["openai:fixture"]
+  maxTurns 2
+  tools [Numbers]
+  output Report
+}
+team Arguments pattern debate {
+  maxRounds 2
+  proponent effect ({round}) => "proposal " + round
+  opponent effect ({round}) => "objection " + round
+  judge effect ({transcript}) => transcript.length
+}
+export const reversed: string[] = []
+team Reservation pattern saga {
+  maxRounds 2
+  steps [
+    {id:"hold", action: effect (_state) => "slot-A", compensation: effect ({value}: {value:string}) => { reversed.push(value) }},
+    {id:"confirm", action: (_state) => Effect.fail("unavailable"), compensation: effect () => {}}
+  ]
+}
