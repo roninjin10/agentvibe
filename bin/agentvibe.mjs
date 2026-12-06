@@ -2,6 +2,8 @@
 import { readFileSync } from "node:fs"
 import { compile, moduleAt, companion, errors } from "../src/project.mjs"
 
+import { inspect } from "../src/inspect.mjs"
+
 const [command,...args]=process.argv.slice(2)
 const help="agentvibe lower|inspect FILE.agent\nagentvibe check|build|eval [--update (eval only)] FILE.agent...\nagentvibe prompt"
 try {
@@ -15,7 +17,7 @@ try {
   } else if (["lower","inspect"].includes(command) && args.length===1) {
     const result=moduleAt(args[0])
     if (result.diagnostics.length) throw new Error(errors(result))
-    if (command==="inspect") console.log(JSON.stringify({file:args[0],declarations:result.declarations},null,2))
+    if (command==="inspect") console.log(JSON.stringify(inspect(result,readFileSync(args[0],"utf8")),null,2))
     else {
       process.stdout.write(result.code)
       const suite=companion(args[0],result)

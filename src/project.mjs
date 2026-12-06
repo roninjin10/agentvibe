@@ -107,7 +107,9 @@ export function compile(command, files, update=false) {
     if (status) return status
     if (command==="build") {
       const destination=path.join(cache,"build")
-      cpSync(src,destination,{recursive:true,filter:file=>file !== path.join(src,"tsconfig.json")})
+      for (const file of [...occupied.keys(),...suites.map(s=>s.stagedBaseline)]) {
+        if (existsSync(file)) write(path.join(destination,path.relative(src,file)),read(file))
+      }
       cpSync(out,destination,{recursive:true})
       console.log(path.relative(root,destination))
     }

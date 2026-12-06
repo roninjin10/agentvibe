@@ -56,3 +56,10 @@ test("a ladder cannot smuggle additional rungs past its declared bound", () => {
     assert.equal(result.diagnostics[0]?.code,"AG1004")
   }
 })
+
+test("typed teams and user bindings keep their meaning after projection",()=>{
+  const source='const model=Schema.String\nagent A {model ["openai:primary"];maxTurns 1;output model}\nteam T(ticket: {order:number}) pattern escalation {maxRounds 1;rungs [useTicket]}'
+  const result=compile(source)
+  assert.deepEqual(result.diagnostics,[])
+  assert.ok(result.code.includes("(ticket: {order:number})") && result.code.includes("Escalation.run(ticket,"))
+})

@@ -28,10 +28,13 @@ const handlers = Desk.toLayer(effect {
   return {
     refund: effect ({ order }) => {
       if (order !== 41) return "ineligible"
-      const reply = http.post("https://refunds.example.com/v1/orders/41", {
+      const reply = effect {
+        const response = try http.post("https://refunds.example.com/v1/orders/41", {
         headers: { authorization: "Bearer " + token, "idempotency-key": "ticket-41" }
-      }).pipe(Effect.flatMap(response => response.text), Effect.catch(() => Effect.succeed("refund unavailable")))
-      return (try reply).replace(token, "[bound credential]")
+        })
+        return (try response.text).replace(token, "[bound credential]")
+      }
+      return reply catch () => "refund unavailable"
     }
   }
 })

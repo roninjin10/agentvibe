@@ -53,7 +53,7 @@ export function analyze({source, fileName}) {
     if (!items || items.some(([x,y]) => y !== x+1 || (kind === "name" ? !identifier(t[x]) : t[x].string === undefined))) return null
     return items.map(([x]) => kind === "name" ? t[x].text : t[x].string)
   }
-  function parseFields(open, allowed, nested = false) {
+  function parseFields(open, allowed, nested = false, boundsOnly = []) {
     const entries = new Map()
     const close = t[open].close
     for (let i=open+1; i<close;) {
@@ -74,7 +74,11 @@ export function analyze({source, fileName}) {
       entries.set(key.text,{key,a,b,end})
       if (separator) replace(separator,",")
       else separators.push({start:end,end,text:","})
-      if (t[key.index+1]?.text !== ":") insert(key.end,":")
+      if (boundsOnly.includes(key.text)) {
+        replace(key,"...{}")
+        if (t[key.index+1]?.text === ":") replace(t[key.index+1],"")
+        for (let n=a; n<b; n++) replace(t[n],"")
+      } else if (t[key.index+1]?.text !== ":") insert(key.end,":")
     }
     return entries
   }
@@ -99,18 +103,26 @@ export function analyze({source, fileName}) {
       replace(head,prefix+"const")
       return i+2
     }
-    let open=i+2, target, pattern
+    let open=i+2, target, pattern, patternAt=i+2, argument="input"
+    if (kind==="team" && t[patternAt]?.text==="(") {
+      const end=t[patternAt].close
+      if (end===undefined || !identifier(t[patternAt+1]) || t[patternAt+2]?.text!==":") {error(head,"AG1004","Declare a single typed team input"); return t.length}
+      argument=t[patternAt+1].text
+      insert(t[patternAt].start,"= ")
+      patternAt=end+1
+    }
     if (kind==="eval" || kind==="team") {
-      target=t[i+3].text; open=i+4
+      target=t[patternAt+1].text; open=patternAt+2
     }
     if (t[open]?.close === undefined) {
       error(head,"AG1000","Unclosed " + kind + " declaration")
       return t.length
     }
     const close=t[open].close
+    record.endLine=t[close].line
     if (kind==="team") {
       pattern=Object.hasOwn(patterns,target) ? patterns[target] : undefined
-      if (!pattern) { error(t[i+3],"AG1004","Unknown team pattern " + target); return close }
+      if (!pattern) { error(t[patternAt+1],"AG1004","Unknown team pattern " + target); return close }
       record.pattern=target
     }
     
@@ -125,7 +137,8 @@ export function analyze({source, fileName}) {
       return close
     }
     const allowed=pattern ? ["maxRounds",...words(pattern[1]),...words(pattern[2])] : words(fields[kind])
-    const entries=parseFields(open,allowed)
+    const boundsOnly = pattern && !["reviewLoop","debate"].includes(target) ? ["maxRounds"] : []
+    const entries=parseFields(open,allowed,false,boundsOnly)
     const field = key => entries.get(key)
     const value = key => { const f=field(key); return f ? raw(f.a,f.b) : "" }
     const at = key => field(key)?.key ?? head
@@ -173,18 +186,24 @@ export function analyze({source, fileName}) {
           else {insert(t[a].start,"{bank: "); replace(t[a+1],", maxBytes:"); insert(t[a+2].end,"}")}
         }
       }
-      replace(t[open],"= (() => { const spec = {"+(!field("policy")?"policy: {allow: [], deny: []},":""))
+      for (const [key,type] of [["system","string"],["output","Schema.Top"]]) {
+        const slot=field(key)
+        if (slot && slot.a<slot.b) {insert(t[slot.a].start,"("); insert(slot.end,") satisfies "+type)}
+      }
+      const config=fresh("__agentvibeSpec")
+      replace(t[open],"= (() => { const "+config+" = {"+(!field("policy")?"policy: {allow: [], deny: []},":""))
       const hydrate=field("memory")
         ? 'Effect.map(Experimental.Memory.recall({banks: [spec.memory.bank], query: prompt, maxBytes: spec.memory.maxBytes}), rows => prompt + "\\nKnown facts: " + rows.map(row => row.text).join("\\n"))'
         : "Effect.succeed(prompt)"
       const layer = record.secrets?.length ? "const egress = Experimental.Secrets.egress(spec.secrets); " : ""
       const e = layer ? "Effect.provide(egress), " : ""
       const s = layer ? "Stream.provide(egress), " : ""
-      replace(t[close],"} as const; const model = Experimental.Model.use(spec.model); const scope = "+boundary+"(spec.policy); const constrain = "+ceiling+"(spec.policy); "+layer+
+      const suffix = "} as const; { const model = Experimental.Model.use(spec.model); const scope = "+boundary+"(spec.policy); const constrain = "+ceiling+"(spec.policy); "+layer+
         "const hydrate = (prompt: string) => "+hydrate+"; "+
         "const run = (question: string) => Effect.flatMap(hydrate(question), prompt => Experimental.Agent.run({...spec, prompt})).pipe("+e+"Effect.provide(scope), Experimental.Capability.attenuate(spec.policy.allow)); "+
         "const stream = (question: string) => Stream.unwrap(Effect.map(hydrate(question), prompt => Experimental.Agent.stream({...spec, prompt}))).pipe("+s+"Stream.provide(scope), constrain); "+
-        "return {run, stream, model, live: (question: string) => Effect.provide(run(question), model)}; })();")
+        "return {run, stream, model, live: (question: string) => Effect.provide(run(question), model)}; } })();"
+      replace(t[close],suffix.replaceAll(/\bspec\b/g,config))
     }
     if (kind==="team") {
       record.maxRounds=Number(value("maxRounds")); record.slots={}
@@ -196,16 +215,11 @@ export function analyze({source, fileName}) {
         if (!items?.length || items.some(([a,b])=>a===b || t[a].text==="...") || items.length + Number(entries.has("fallback"))>record.maxRounds)
           error(at(key),"AG1004","The literal "+key+" and fallback must fit maxRounds")
       }
-      replace(t[i+2],"= (input: string) => Experimental.Patterns."+pattern[0]+".run(input,")
-      replace(t[i+3],"")
+      replace(t[patternAt],(patternAt===i+2 ? "= (input: string)" : "")+" => Experimental.Patterns."+pattern[0]+".run("+argument+",")
+      replace(t[patternAt+1],"")
       const rounds=field("maxRounds")
       if (rounds && target==="debate") replace(rounds.key,"rounds")
-      if (rounds && !["reviewLoop","debate"].includes(target)) {
-        // A single panel round, or a statically counted list of stages.
-        // Spread an empty object to avoid adding an option to the upstream API.
-        replace(rounds.key,"...{maxRounds")
-        insert(rounds.end,"}")
-      }
+
       replace(t[close],"});")
     }
     if (kind==="eval") {
@@ -226,20 +240,24 @@ export function analyze({source, fileName}) {
     }
     return close
   }
-  for (let i=0; i<t.length; i++) {
-    const token=t[i], prev=t[i-1]
+  for (const token of t) {
+    const i=token.index, prev=t[i-1]
     const moduleString=token.string && (prev?.text==="from" || prev?.text==="import" || (prev?.text==="(" && t[i-2]?.text==="import"))
     if (moduleString) {
       imports.push(token.string)
       if (token.string.endsWith(".agent")) replace(token,JSON.stringify(token.string.slice(0,-6)+".vibe"))
     }
+  }
+  for (let i=0; i<t.length; i++) {
+    const token=t[i], prev=t[i-1]
     const exported=prev?.text==="export"
     const start=exported ? t[i-2] : prev
     const position=!start || start.line<token.line || [";","}"].includes(start.text)
     if (position && forms.has(token.text) && identifier(t[i+1]) && t[i+1].line===token.line) {
-      const sig=t[i+2]?.text
+      const startSig=token.text==="team" && t[i+2]?.text==="(" ? (t[i+2].close ?? i+1)+1 : i+2
+      const sig=t[startSig]?.text
       const header=token.text==="toolkit" ? sig==="=" :
-        token.text==="team" || token.text==="eval" ? sig===(token.text==="team"?"pattern":"for") && t[i+4]?.text==="{" : sig==="{"
+        token.text==="team" || token.text==="eval" ? sig===(token.text==="team"?"pattern":"for") && t[startSig+2]?.text==="{" : sig==="{"
       if (header) {i=declaration(i,exported); continue}
     }
     if (token.close!==undefined) i=token.close
