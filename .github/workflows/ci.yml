@@ -19,4 +19,6 @@ jobs:
           persist-credentials: false
       - run: npm ci --no-audit --no-fund
       - name: Compile, test, compare baselines and run the packed consumer with loopback only
-        run: bash scripts/offline.sh bash scripts/verify.sh
+        run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+          bash scripts/offline.sh bash scripts/verify.sh
