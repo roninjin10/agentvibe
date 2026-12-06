@@ -1,0 +1,1 @@
+memory Notes { bank "private"; maxBytes 65537 }

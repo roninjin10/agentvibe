@@ -1,0 +1,4 @@
+agent Stray { model ["openai:primary"]; maxTurns 1; output Schema.String
+  tools [Unlisted]
+  secrets [MISSING_KEY]
+}

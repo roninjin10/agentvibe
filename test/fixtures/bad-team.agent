@@ -1,0 +1,4 @@
+team Incomplete pattern reviewLoop {
+  produce effect (text: string) => text
+  review effect () => true
+}

@@ -1,0 +1,4 @@
+agent Unbounded {
+  model ["openai:primary"]
+  maxTurns 101
+}

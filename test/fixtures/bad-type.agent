@@ -1,0 +1,5 @@
+schema Reply { answer: string }
+agent Misconfigured {
+  model ["openai:primary"]; maxTurns 1; output Reply
+  system (42 satisfies string)
+}

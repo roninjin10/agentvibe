@@ -1,0 +1,5 @@
+agent Broken {
+  model ["typo:primary"]
+  maxTurns 2
+  output Schema.String
+}
