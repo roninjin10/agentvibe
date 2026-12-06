@@ -1,3 +1,4 @@
+import { Context } from "effect"
 import { scripted } from "agentvibe/testing"
 
 schema Route { queue: string; confident: boolean }
@@ -24,16 +25,20 @@ agent Frontier {
   output Route
 }
 
+class Offline extends Context.Reference<boolean>("agentvibe/triage/Offline", {defaultValue: () => false}) {}
+
 effect function fast(issue: string) {
   return { queue: "billing", confident: issue.startsWith("invoice:") }
 }
 effect function small(issue: string) {
   const confident = issue.includes("tracking") ? "true" : "false"
-  const result = try Small.run(issue).pipe(Effect.provide(scripted(["done({queue:'delivery', confident:" + confident + "})"])))
-  return result.output
+  const model = (try Offline) ? scripted(["done({queue:'delivery', confident:" + confident + "})"]) : Small.model
+  const attempt = try Effect.result(Small.run(issue).pipe(Effect.provide(model)))
+  return attempt._tag === "Success" ? attempt.success.output : {queue:"unassigned", confident:false}
 }
 effect function frontier(issue: string) {
-  return (try Frontier.run(issue)).output
+  const model = (try Offline) ? scripted(["done({queue:'incident', confident:true})"]) : Frontier.model
+  return (try Frontier.run(issue).pipe(Effect.provide(model))).output
 }
 
 team Triage pattern escalation {
@@ -43,8 +48,8 @@ team Triage pattern escalation {
 }
 export const host = Experimental.Test.host({files:{"/workspace/secrets/key":"private fixture", "/workspace/ticket":"incident"}})
 export effect function routeOffline(issue: string) {
-  provide host, scripted(["done({queue:'incident', confident:true})"]) {
-    return try Triage(issue)
+  provide host {
+    return try Triage(issue).pipe(Effect.provideService(Offline, true))
   }
 }
 

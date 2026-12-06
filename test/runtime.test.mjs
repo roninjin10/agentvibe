@@ -118,12 +118,12 @@ test("the actual ordered Model.use layer retries a 503 at the second provider",a
   const peer=async (url,init)=>{
     const req=new Request(url,init), body=await req.json()
     calls.push([new URL(req.url).hostname,body.model])
-    if (calls.length===1) return Response.json({error:{message:"capacity",type:"server_error"}},{status:503})
-    return Response.json({id:"c1",object:"chat.completion",created:1,model:body.model,choices:[{index:0,message:{role:"assistant",content:cell("done({queue:'incident',confident:true})")},finish_reason:"stop"}],usage:{prompt_tokens:1,completion_tokens:1,total_tokens:2}})
+    if (body.model==="triage-primary") return Response.json({error:{message:"capacity",type:"server_error"}},{status:503})
+    return Response.json({id:"c1",object:"chat.completion",created:1,model:body.model,choices:[{index:0,message:{role:"assistant",content:cell(body.model==="triage-small" ? "done({queue:'unassigned',confident:false})" : "done({queue:'incident',confident:true})")},finish_reason:"stop"}],usage:{prompt_tokens:1,completion_tokens:1,total_tokens:2}})
   }
   const keys=ConfigProvider.layer(ConfigProvider.fromEnv({env:{OPENROUTER_API_KEY:"fixture",CEREBRAS_API_KEY:"fixture"}}))
-  const result=await run(triage.Triage("unclassified").pipe(Effect.provide(triage.Frontier.model),Effect.provide(triage.host),Effect.provideService(FetchHttpClient.Fetch,peer),Effect.provide(keys)))
-  assert.deepEqual(calls,[["openrouter.ai","triage-primary"],["api.cerebras.ai","triage-secondary"]])
+  const result=await run(triage.Triage("unclassified").pipe(Effect.provide(triage.host),Effect.provideService(FetchHttpClient.Fetch,peer),Effect.provide(keys)))
+  assert.deepEqual(calls,[["api.cerebras.ai","triage-small"],["openrouter.ai","triage-primary"],["api.cerebras.ai","triage-secondary"]])
   assert.equal(result.level,2)
   assert.equal(result.result.queue,"incident")
 })
