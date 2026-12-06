@@ -20,6 +20,6 @@
     ]
   },
   "include": [
-    "probe/*.vibe"
+    "runtime/**/*.ts"
   ]
 }

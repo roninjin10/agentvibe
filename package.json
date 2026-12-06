@@ -9,9 +9,12 @@
     "agentvibe": "./bin/agentvibe.mjs"
   },
   "exports": {
-    "./lower": "./src/lower.mjs",
-    "./runtime": "./runtime/index.js",
-    "./testing": "./runtime/testing.js"
+    "./lower": {
+      "types": "./src/lower.d.mts",
+      "default": "./src/lower.mjs"
+    },
+    "./runtime": "./lib/runtime.js",
+    "./testing": "./lib/testing.js"
   },
   "files": [
     "bin",
@@ -19,7 +22,9 @@
     "runtime",
     "examples",
     "docs/language.md",
-    "SKILL.md"
+    "SKILL.md",
+    "lib",
+    "tsconfig.json"
   ],
   "engines": {
     "node": ">=24"
@@ -27,7 +32,8 @@
   "scripts": {
     "build": "node bin/agentvibe.mjs build examples/*.agent",
     "test": "npm run build && node --test test/*.test.mjs",
-    "eval": "node bin/agentvibe.mjs eval examples/*.agent"
+    "eval": "node bin/agentvibe.mjs eval examples/*.agent",
+    "prepare": "tsc -p runtime"
   },
   "dependencies": {
     "effect": "4.1.6",
@@ -35,7 +41,10 @@
     "vibelang-runtime": "0.0.16",
     "vibelang": "0.0.16",
     "@types/node": "24.10.1",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "@effect/ai-openai": "4.1.6",
+    "@effect/ai-anthropic": "4.1.6",
+    "@effect/ai-openai-compat": "4.1.6"
   },
   "overrides": {
     "@effect/platform-node-shared": "4.1.6"
