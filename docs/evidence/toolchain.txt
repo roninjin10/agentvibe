@@ -1,0 +1,13 @@
+v24.22.2
+11.19.1
+agentvibe@0.1.0 /tmp/agentvibe
+├── @effect/ai-anthropic@4.1.6
+├── @effect/ai-openai-compat@4.1.6
+├── @effect/ai-openai@4.1.6
+├── @effect/platform-node@4.1.6
+├── @types/node@24.10.1
+├── effect@4.1.6
+├── typescript@5.9.3
+├── vibelang-runtime@0.0.16
+└── vibelang@0.0.16
+

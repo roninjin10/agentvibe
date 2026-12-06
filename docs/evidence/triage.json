@@ -1,0 +1,222 @@
+{
+  "file": "examples/triage-router.agent",
+  "agents": [
+    {
+      "name": "Small",
+      "model": [
+        "cerebras:triage-small"
+      ],
+      "maxTurns": 2,
+      "output": "Route",
+      "tools": [],
+      "secrets": [],
+      "policy": {
+        "kind": "policy",
+        "name": "TriageAccess",
+        "line": 7,
+        "endLine": 10,
+        "allow": [
+          "fs:read:/workspace/**",
+          "model:call:*"
+        ],
+        "deny": [
+          "fs:read:/workspace/secrets/**"
+        ]
+      },
+      "memory": null
+    },
+    {
+      "name": "Frontier",
+      "model": [
+        "openrouter:triage-primary",
+        "cerebras:triage-secondary"
+      ],
+      "maxTurns": 3,
+      "output": "Route",
+      "tools": [
+        "Workspace"
+      ],
+      "secrets": [],
+      "policy": {
+        "kind": "policy",
+        "name": "TriageAccess",
+        "line": 7,
+        "endLine": 10,
+        "allow": [
+          "fs:read:/workspace/**",
+          "model:call:*"
+        ],
+        "deny": [
+          "fs:read:/workspace/secrets/**"
+        ]
+      },
+      "memory": null
+    },
+    {
+      "name": "FileAudit",
+      "model": [
+        "openrouter:triage-primary"
+      ],
+      "maxTurns": 1,
+      "output": "ReadAttempt",
+      "tools": [
+        "Workspace"
+      ],
+      "secrets": [],
+      "policy": {
+        "kind": "policy",
+        "name": "TriageAccess",
+        "line": 7,
+        "endLine": 10,
+        "allow": [
+          "fs:read:/workspace/**",
+          "model:call:*"
+        ],
+        "deny": [
+          "fs:read:/workspace/secrets/**"
+        ]
+      },
+      "memory": null
+    }
+  ],
+  "teams": [
+    {
+      "kind": "team",
+      "name": "Triage",
+      "line": 44,
+      "endLine": 48,
+      "pattern": "escalation",
+      "maxRounds": 3,
+      "slots": {
+        "rungs": "[fast, small, frontier]",
+        "accept": "effect (route) => route.confident"
+      }
+    }
+  ],
+  "declarations": [
+    {
+      "kind": "policy",
+      "name": "TriageAccess",
+      "line": 7,
+      "endLine": 10,
+      "allow": [
+        "fs:read:/workspace/**",
+        "model:call:*"
+      ],
+      "deny": [
+        "fs:read:/workspace/secrets/**"
+      ]
+    },
+    {
+      "kind": "toolkit",
+      "name": "Workspace",
+      "line": 11
+    },
+    {
+      "kind": "agent",
+      "name": "Small",
+      "line": 13,
+      "endLine": 18,
+      "maxTurns": 2,
+      "output": "Route",
+      "model": [
+        "cerebras:triage-small"
+      ],
+      "tools": [],
+      "secrets": [],
+      "policy": "TriageAccess"
+    },
+    {
+      "kind": "agent",
+      "name": "Frontier",
+      "line": 19,
+      "endLine": 26,
+      "maxTurns": 3,
+      "output": "Route",
+      "model": [
+        "openrouter:triage-primary",
+        "cerebras:triage-secondary"
+      ],
+      "tools": [
+        "Workspace"
+      ],
+      "secrets": [],
+      "policy": "TriageAccess"
+    },
+    {
+      "kind": "team",
+      "name": "Triage",
+      "line": 44,
+      "endLine": 48,
+      "pattern": "escalation",
+      "maxRounds": 3,
+      "slots": {
+        "rungs": "[fast, small, frontier]",
+        "accept": "effect (route) => route.confident"
+      }
+    },
+    {
+      "kind": "agent",
+      "name": "FileAudit",
+      "line": 56,
+      "endLine": 58,
+      "maxTurns": 1,
+      "output": "ReadAttempt",
+      "model": [
+        "openrouter:triage-primary"
+      ],
+      "tools": [
+        "Workspace"
+      ],
+      "secrets": [],
+      "policy": "TriageAccess"
+    }
+  ],
+  "edges": [
+    {
+      "from": "small",
+      "via": "uses",
+      "to": "Small"
+    },
+    {
+      "from": "frontier",
+      "via": "uses",
+      "to": "Frontier"
+    },
+    {
+      "from": "routeOffline",
+      "via": "uses",
+      "to": "Triage"
+    },
+    {
+      "from": "auditAccess",
+      "via": "uses",
+      "to": "FileAudit"
+    },
+    {
+      "from": "Frontier",
+      "via": "uses",
+      "to": "Workspace"
+    },
+    {
+      "from": "Triage",
+      "via": "rungs",
+      "to": "fast"
+    },
+    {
+      "from": "Triage",
+      "via": "rungs",
+      "to": "small"
+    },
+    {
+      "from": "Triage",
+      "via": "rungs",
+      "to": "frontier"
+    },
+    {
+      "from": "FileAudit",
+      "via": "uses",
+      "to": "Workspace"
+    }
+  ]
+}

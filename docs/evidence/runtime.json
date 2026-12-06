@@ -1,0 +1,68 @@
+{
+  "stream": [
+    {
+      "event": "TurnStarted"
+    },
+    {
+      "event": "TextDelta"
+    },
+    {
+      "event": "Cell"
+    },
+    {
+      "event": "ToolCall",
+      "tool": "refund"
+    },
+    {
+      "event": "ToolResult"
+    },
+    {
+      "event": "CellEnded",
+      "outcome": "continue",
+      "prints": "R-41 Bearer [bound credential]"
+    },
+    {
+      "event": "TurnStarted"
+    },
+    {
+      "event": "TextDelta"
+    },
+    {
+      "event": "Cell"
+    },
+    {
+      "event": "CellEnded",
+      "outcome": "done",
+      "prints": ""
+    },
+    {
+      "event": "Finished",
+      "result": {
+        "output": {
+          "answer": "R-41",
+          "scrubbed": true
+        },
+        "turns": 2,
+        "usage": {
+          "inputTokens": 0,
+          "outputTokens": 0
+        }
+      }
+    }
+  ],
+  "restrictedRead": "permission_denied",
+  "reviews": [
+    {
+      "status": "approved",
+      "spec": "publish authorization, idempotency, example"
+    },
+    {
+      "status": "stalled",
+      "spec": "frozen"
+    },
+    {
+      "status": "exhausted",
+      "spec": "churn revision 1 revision 2"
+    }
+  ]
+}

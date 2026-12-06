@@ -1,0 +1,18 @@
+test/fixtures/bad-bounds.agent(1,1): error AG1001: Declare output in Unbounded
+test/fixtures/bad-bounds.agent(3,3): error AG1001: Declare maxTurns as an integer from 1 to 100
+test/fixtures/bad-bank.agent(1,1): error AG1002: Declare a scoped bank and a maxBytes budget from 1 to 65536
+test/fixtures/bad-seat.agent(2,3): error AG1003: Declare a nonempty list of supported provider:modelId seats
+test/fixtures/bad-team.agent(1,1): error AG1004: Declare maxRounds as an integer from 1 to 100
+test/fixtures/bad-team.agent(1,1): error AG1004: Declare revise in Incomplete
+test/fixtures/bad-tool.agent(2,3): error AG1005: Unknown toolkit Unlisted
+test/fixtures/bad-tool.agent(3,3): error AG1005: Unknown secret MISSING_KEY
+test/fixtures/bad-eval.agent(2,3): error AG1006: Declare a nonempty literal list of cases
+test/fixtures/bad-eval.agent(1,1): error AG1006: Declare gate min as a number from 0 to 1
+test/fixtures/bad-type.agent(4,14): error TS1360: Type 'number' does not satisfy the expected type 'string'.
+test/fixtures/bad-type.agent(4,1): error TS1360: Type 'number' does not satisfy the expected type 'string'.
+test/fixtures/bad-type.agent(5,1): error TS2345: Argument of type '{ policy: { readonly allow: readonly []; readonly deny: readonly []; }; model: readonly ["openai:primary"]; maxTurns: 1; output: Struct<{ readonly answer: mutableKey<String>; }>; system: 42; prompt: string; }' is not assignable to parameter of type 'RunOptions<Struct<{ readonly answer: mutableKey<String>; }>, never, never>'.
+  Types of property 'system' are incompatible.
+    Type 'number' is not assignable to type 'string'.
+test/fixtures/bad-type.agent(5,1): error TS2345: Argument of type '{ policy: { readonly allow: readonly []; readonly deny: readonly []; }; model: readonly ["openai:primary"]; maxTurns: 1; output: Struct<{ readonly answer: mutableKey<String>; }>; system: 42; prompt: string; }' is not assignable to parameter of type 'RunOptions<Struct<{ readonly answer: mutableKey<String>; }>, never, never>'.
+  Types of property 'system' are incompatible.
+    Type 'number' is not assignable to type 'string'.

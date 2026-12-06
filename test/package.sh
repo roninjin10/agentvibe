@@ -5,8 +5,25 @@ consumer=$(mktemp -d)
 trap 'rm -rf "$consumer"' EXIT
 npm pack --silent --pack-destination "$consumer"
 cd "$consumer"
-echo '{"name":"consumer","private":true,"type":"module"}' >package.json
-npm install --offline --no-audit --no-fund ./agentvibe-*.tgz
+# Reuse the verified transitive resolutions so npm ci needs no registry metadata.
+node --input-type=module - "$project" <<'JS'
+import { readFileSync, writeFileSync, readdirSync } from "node:fs"
+import { createHash } from "node:crypto"
+const lock = JSON.parse(readFileSync(process.argv[2]+"/package-lock.json"))
+const pkg = JSON.parse(readFileSync(process.argv[2]+"/package.json"))
+const tar = readdirSync(".").find(name=>name.endsWith(".tgz"))
+const manifest = {name:"consumer",version:"1.0.0",private:true,type:"module",dependencies:{agentvibe:"file:"+tar},overrides:pkg.overrides}
+lock.name=manifest.name
+lock.version=manifest.version
+lock.packages[""]={name:manifest.name,version:manifest.version,dependencies:manifest.dependencies}
+lock.packages["node_modules/agentvibe"]={
+  version:pkg.version,resolved:"file:"+tar,integrity:"sha512-"+createHash("sha512").update(readFileSync(tar)).digest("base64"),
+  dependencies:pkg.dependencies,bin:pkg.bin,engines:pkg.engines
+}
+writeFileSync("package.json",JSON.stringify(manifest))
+writeFileSync("package-lock.json",JSON.stringify(lock))
+JS
+npm ci --offline --no-audit --no-fund
 mkdir src
 cat >src/stages.agent <<'AGENT'
 export schema Ticket { amount: number }
