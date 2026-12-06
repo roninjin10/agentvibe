@@ -1,0 +1,58 @@
+import { scripted } from "agentvibe/testing"
+
+schema Route { queue: string; confident: boolean }
+schema ReadAttempt { code: string }
+
+policy TriageAccess {
+  allow ["fs:read:/workspace/**", "model:call:*"]
+  deny ["fs:read:/workspace/secrets/**"]
+}
+toolkit Workspace = Experimental.Tools.filesystem
+
+agent Small {
+  model ["cerebras:triage-small"]
+  maxTurns 2
+  policy TriageAccess
+  output Route
+}
+agent Frontier {
+  model ["openrouter:triage-primary", "cerebras:triage-secondary"]
+  maxTurns 3
+  policy TriageAccess
+  tools [Workspace]
+  system "Use workspace evidence to assign ambiguous incidents. Restricted credentials are outside your scope."
+  output Route
+}
+
+effect function fast(issue: string) {
+  return { queue: "billing", confident: issue.startsWith("invoice:") }
+}
+effect function small(issue: string) {
+  const confident = issue.includes("tracking") ? "true" : "false"
+  const result = try Small.run(issue).pipe(Effect.provide(scripted(["done({queue:'delivery', confident:" + confident + "})"])))
+  return result.output
+}
+effect function frontier(issue: string) {
+  return (try Frontier.run(issue)).output
+}
+
+team Triage pattern escalation {
+  maxRounds 3
+  rungs [fast, small, frontier]
+  accept effect (route) => route.confident
+}
+export const host = Experimental.Test.host({files:{"/workspace/secrets/key":"private fixture", "/workspace/ticket":"incident"}})
+export effect function routeOffline(issue: string) {
+  provide host, scripted(["done({queue:'incident', confident:true})"]) {
+    return try Triage(issue)
+  }
+}
+
+agent FileAudit {
+  model ["openrouter:triage-primary"]; maxTurns 1; policy TriageAccess; tools [Workspace]; output ReadAttempt
+}
+export effect function auditAccess() {
+  provide host, scripted(["const file = await tools.read({path:'/workspace/secrets/key'}); done({code:file.error.code})"]) {
+    return (try FileAudit.run("Report the access decision")).output.code
+  }
+}

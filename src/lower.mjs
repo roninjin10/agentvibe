@@ -179,11 +179,11 @@ export function analyze({source, fileName}) {
         : "Effect.succeed(prompt)"
       const layer = record.secrets?.length ? "const egress = Experimental.Secrets.egress(spec.secrets); " : ""
       const e = layer ? "Effect.provide(egress), " : ""
-      const s = layer ? "Stream.provideLayer(egress), " : ""
-      replace(t[close],"} as const; const model = Experimental.Model.use(spec.model); const scope = "+boundary+"(spec.policy); "+layer+
+      const s = layer ? "Stream.provide(egress), " : ""
+      replace(t[close],"} as const; const model = Experimental.Model.use(spec.model); const scope = "+boundary+"(spec.policy); const constrain = "+ceiling+"(spec.policy); "+layer+
         "const hydrate = (prompt: string) => "+hydrate+"; "+
         "const run = (question: string) => Effect.flatMap(hydrate(question), prompt => Experimental.Agent.run({...spec, prompt})).pipe("+e+"Effect.provide(scope), Experimental.Capability.attenuate(spec.policy.allow)); "+
-        "const stream = (question: string) => Stream.unwrap(Effect.map(hydrate(question), prompt => Experimental.Agent.stream({...spec, prompt}))).pipe("+s+"Stream.provideLayer(scope), "+ceiling+"(spec.policy)); "+
+        "const stream = (question: string) => Stream.unwrap(Effect.map(hydrate(question), prompt => Experimental.Agent.stream({...spec, prompt}))).pipe("+s+"Stream.provide(scope), constrain); "+
         "return {run, stream, model, live: (question: string) => Effect.provide(run(question), model)}; })();")
     }
     if (kind==="team") {

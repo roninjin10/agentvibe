@@ -1,0 +1,85 @@
+import { scripted } from "agentvibe/testing"
+import { refundFixture, refundPeer } from "./offline-host.js"
+
+schema Verdict { eligible: boolean }
+schema Receipt { answer: string; scrubbed: boolean }
+schema RefundInput { order: number }
+
+agent Eligibility {
+  model ["openai:gpt-6.2-sol"]
+  system "Check the return window before requesting a refund."
+  maxTurns 1
+  output Verdict
+}
+
+secret REFUND_TOKEN {
+  hosts ["refunds.example.com"]
+  methods ["POST"]
+}
+
+const Refund = Tool.make("refund", {
+  description: "Issue an authorized refund for ticket 41. Repeated requests use the same idempotency key.",
+  parameters: RefundInput, success: Schema.String
+})
+const Desk = Toolkit.make(Refund)
+const handlers = Desk.toLayer(effect {
+  const token = try Experimental.Secrets.placeholder("REFUND_TOKEN")
+  const http = try HttpClient.HttpClient
+  return {
+    refund: effect ({ order }) => {
+      if (order !== 41) return "ineligible"
+      const reply = http.post("https://refunds.example.com/v1/orders/41", {
+        headers: { authorization: "Bearer " + token, "idempotency-key": "ticket-41" }
+      }).pipe(Effect.flatMap(response => response.text), Effect.catch(() => Effect.succeed("refund unavailable")))
+      return (try reply).replace(token, "[bound credential]")
+    }
+  }
+})
+toolkit RefundDesk = Desk.pipe(Effect.provide(handlers))
+
+agent Support {
+  model ["anthropic:claude-sonnet-5-5", "openai:gpt-6.2-sol"]
+  system "You handle approved order refunds. Give the receipt to the customer."
+  maxTurns 3
+  memory "agent-support" maxBytes 2048
+  policy { allow ["net:post:https://refunds.example.com/v1/orders/41", "memory:read:agent-support", "model:call:*"]; deny [] }
+  tools [RefundDesk]
+  secrets [REFUND_TOKEN]
+  output Receipt
+}
+
+export const refundCells = [
+  "const receipt = await tools.refund({ order: 41 }); console.log(receipt)",
+  "done({ answer: receipt.split(' ')[0], scrubbed: receipt.endsWith('[bound credential]') })"
+]
+export const vault = Experimental.Secrets.fixtures({ REFUND_TOKEN: refundFixture })
+
+export effect function handle(order: number) {
+  const rules = scripted(["done({ eligible: " + (order === 41 ? "true" : "false") + " })"])
+  const verdict = try Eligibility.run("Check order " + order).pipe(Effect.provide(rules))
+  if (!verdict.output.eligible) return "manual review"
+  const result = try Support.run("Refund order 41").pipe(Effect.provide(scripted(refundCells)))
+  try Experimental.Memory.remember({bank:"agent-support",key:"order-41",text:"Order 41 refund receipt " + result.output.answer})
+  return result.output.scrubbed ? result.output.answer : "unverified receipt"
+}
+
+export effect function ticket(order: number) {
+  provide refundPeer, vault, Experimental.Memory.test {
+    return try handle(order)
+  }
+}
+
+export effect function trace() {
+  provide refundPeer, vault, Experimental.Memory.test, scripted(refundCells) {
+    return try Stream.runCollect(Support.stream("Refund order 41"))
+  }
+}
+
+eval RefundQuality for ticket {
+  cases [
+    { name: "eligible-order", input: [41], expected: "R-41" },
+    { name: "outside-window", input: [82], expected: "manual review" }
+  ]
+  scorers [Experimental.Scorer.exact]
+  gate { min 1, tolerance 0 }
+}

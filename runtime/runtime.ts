@@ -5,6 +5,7 @@ import { Capability } from "vibelang-runtime/experimental"
 
 // Guard installed platform services, including those used by custom handlers.
 // A pure agent still needs a grant store for model and memory decisions.
+/** @throws never */
 export function boundary(policy: Capability.Policy) {
   const options = { ...policy, attended: false }
   return Layer.unwrap(Effect.gen(function* () {
@@ -18,6 +19,7 @@ export function boundary(policy: Capability.Policy) {
 }
 
 // A stream is lazy. Install the attenuated context for the entire subscription.
+/** @throws never */
 export const ceiling = (policy: Capability.Policy) => <A, E, R>(stream: Stream.Stream<A, E, R>) =>
   Stream.unwrap(Effect.context<R>().pipe(
     Effect.map(context => Stream.provideContext(stream, context)),

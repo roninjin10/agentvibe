@@ -1,0 +1,53 @@
+import { scripted } from "agentvibe/testing"
+
+schema Finding { reviewer: string; change: string }
+schema Decision { approved: boolean; changes: string }
+
+agent Reviewer {
+  model ["openai:gpt-6.2-sol"]; maxTurns 2; output Finding
+  system "Report one actionable finding about the proposed specification."
+}
+agent Chair {
+  model ["anthropic:claude-sonnet-5-5"]; maxTurns 1; output Decision
+  system "Approve only if all reviewers report no change."
+}
+
+effect function reviewAs(reviewer: string, spec: string, required: string) {
+  const change = spec.includes(required) ? "" : required
+  const reply = "done(" + (try Effect.try(() => JSON.stringify({reviewer,change}))) + ")"
+  const result = try Reviewer.run(reviewer + " review: " + spec).pipe(Effect.provide(scripted([reply])))
+  return result.output
+}
+
+team Reviewers pattern panel {
+  maxRounds 1
+  concurrency 3
+  panelists {
+    security: (spec: string) => reviewAs("security", spec, "authorization"),
+    correctness: (spec: string) => reviewAs("correctness", spec, "idempotency"),
+    style: (spec: string) => reviewAs("style", spec, "example")
+  }
+  moderator effect ({ opinions }) => {
+    const changes = Object.values(opinions).map(f => f.change).filter(Boolean).join(", ")
+    const cell = "done(" + (try Effect.try(() => JSON.stringify({approved: changes.length === 0, changes}))) + ")"
+    const run = try Chair.run("Moderate findings: " + changes).pipe(Effect.provide(scripted([cell])))
+    return run.output
+  }
+}
+
+team Revision pattern reviewLoop {
+  maxRounds 3
+  stall { rounds: 2 }
+  produce effect (spec: string) => spec
+  review (spec: string) => Reviewers(spec)
+  revise effect ({ output, review, round }) => output.includes("frozen") ? output : output.includes("churn") ? output + " revision " + round : output + " " + review.changes
+}
+
+export effect function reviewSpec(spec: string) {
+  const result = try Revision(spec)
+  return match (result) {
+    when { _tag: "Approved", let output }: { status: "approved", spec: output };
+    when { _tag: "Stalled", let output }: { status: "stalled", spec: output };
+    when { _tag: "Exhausted", let output }: { status: "exhausted", spec: output };
+  }
+}

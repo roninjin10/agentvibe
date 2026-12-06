@@ -1,0 +1,4 @@
+{"records":[
+{"case":"eligible-order","score":1,"scorer":"0d0094ad875d9ce5bccf97062a7e4242f2dd191a3418eb4412f781c2153e9e69","scorerName":"exact","stepKey":"1524387d9d054fe6","suite":"RefundQuality","targetTag":"ticket"},
+{"case":"outside-window","score":1,"scorer":"0d0094ad875d9ce5bccf97062a7e4242f2dd191a3418eb4412f781c2153e9e69","scorerName":"exact","stepKey":"0e2f47a34b4d83ee","suite":"RefundQuality","targetTag":"ticket"}
+],"suite":"RefundQuality","version":1}
