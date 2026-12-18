@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/roninjin10/agentvibe/actions/workflows/ci.yml/badge.svg)](https://github.com/roninjin10/agentvibe/actions/workflows/ci.yml)
 
-Write a bounded agent, a review team and a quality gate in a VibeLang module. AgentVibe checks their declarations, then lets VibeLang 0.0.16 typecheck and compile the program. The emitted JavaScript uses Effect 4.1.6 and Vibe's real experimental runtime.
+Write a bounded agent, a review team and a quality gate in a VibeLang module. AgentVibe checks their declarations, then lets VibeLang 0.0.16 typecheck and compile the program. The emitted JavaScript uses Effect 4.2.1 and Vibe's real experimental runtime.
 
 ```ts
 schema Assignment { queue: string; confident: boolean }
@@ -20,7 +20,7 @@ Each model turn executes a fenced JavaScript cell in QuickJS. The cell can call 
 
 ## Run the examples
 
-From a checkout in a Node 24 Linux development environment:
+From a checkout in a Node 26.15.1 Linux development environment:
 
 ```sh
 npm ci

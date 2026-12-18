@@ -27,7 +27,7 @@
     "tsconfig.json"
   ],
   "engines": {
-    "node": ">=24"
+    "node": ">=26.15.1"
   },
   "scripts": {
     "build": "node bin/agentvibe.mjs build examples/*.agent",
@@ -36,17 +36,17 @@
     "prepare": "tsc -p runtime"
   },
   "dependencies": {
-    "effect": "4.1.6",
-    "@effect/platform-node": "4.1.6",
+    "effect": "4.2.1",
+    "@effect/platform-node": "4.2.1",
     "vibelang-runtime": "0.0.16",
     "vibelang": "0.0.16",
-    "@types/node": "24.10.1",
-    "typescript": "5.9.3",
-    "@effect/ai-openai": "4.1.6",
-    "@effect/ai-anthropic": "4.1.6",
-    "@effect/ai-openai-compat": "4.1.6"
+    "@types/node": "26.6.12",
+    "typescript": "6.0.3",
+    "@effect/ai-openai": "4.2.1",
+    "@effect/ai-anthropic": "4.2.1",
+    "@effect/ai-openai-compat": "4.2.1"
   },
   "overrides": {
-    "@effect/platform-node-shared": "4.1.6"
+    "@effect/platform-node-shared": "4.2.1"
   }
 }
