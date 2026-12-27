@@ -61,3 +61,7 @@ bash scripts/offline.sh bash scripts/verify.sh
 The second command runs with only the loopback network interface. It runs the tests and native eval gates, compares complete output from two executions of the three examples, and installs the packed CLI into a separate consumer using npm's offline cache. The regression test modifies the business decision in a temporary copy and asserts the exact native failure diagnostic. [Execution receipts](docs/evidence/README.md)
 
 See the [language reference](docs/language.md) for the lowering contract and the [authoring skill](SKILL.md) for the short workflow.
+
+## Shared lowering contract
+
+The [type-only contract](src/lowering.d.mts) describes the line-based lowerers used by AgentVibe, OntoVibe, PolicyVibe and EthVibe with VibeLang 0.0.16. It lives beside AgentVibe's compiler tooling because that VibeLang release does not export these types. The other dialects pin the file by commit and check its digest offline. Keep dialect-specific analysis and diagnostics in their own modules. When the contract changes, update each pinned copy and run its consumer and source mapping tests with `npm test`.

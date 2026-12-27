@@ -31,7 +31,7 @@
   },
   "scripts": {
     "build": "node bin/agentvibe.mjs build examples/*.agent",
-    "test": "npm run build && node --test test/*.test.mjs",
+    "test": "npm run build && tsc --ignoreConfig --strict --module nodenext --target es2023 --noEmit test/lowering-consumer.ts && node --test test/*.test.mjs",
     "eval": "node bin/agentvibe.mjs eval examples/*.agent",
     "prepare": "tsc -p runtime"
   },
