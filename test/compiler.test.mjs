@@ -44,33 +44,56 @@ test("ordinary Vibe is an identity projection, including declaration lookalikes"
   assert.equal(compile(source).code, source);
 });
 
-test("policy diagnostics retain their source location and emit no code", () => {
-  for (const [fixture, expected] of Object.entries({
-    bounds: [
-      ["AG1001", 1],
-      ["AG1001", 3],
-    ],
-    bank: [["AG1002", 1]],
-    seat: [["AG1003", 2]],
-    team: [["AG1004", 1]],
-    tool: [
-      ["AG1005", 2],
-      ["AG1005", 3],
-    ],
-    eval: [
-      ["AG1006", 2],
-      ["AG1006", 1],
-    ],
-  })) {
+for (const [fixture, expected] of Object.entries({
+  bounds: ["AG1001@1:1", "AG1001@3:3"],
+  bank: ["AG1002@1:1"],
+  seat: ["AG1003@2:3"],
+  team: ["AG1004@1:1", "AG1004@1:1"], // Missing both maxRounds and revise.
+  tool: ["AG1005@2:3", "AG1005@3:3"],
+  eval: ["AG1006@1:1", "AG1006@2:3"],
+})) {
+  test(`bad-${fixture}.agent reports all locations and emits no output`, () => {
     const result = compile(read("test/fixtures/bad-" + fixture + ".agent"));
     assert.equal(result.code, "");
-    for (const [code, line] of expected)
-      assert.ok(
-        result.diagnostics.some((d) => d.code === code && d.line === line),
-        JSON.stringify(result.diagnostics),
+    assert.deepEqual(result.segments, []);
+    const locations = result.diagnostics.map(
+      ({ code, line, column }) => `${code}@${line}:${column}`,
+    );
+    assert.deepEqual(locations.sort(), expected);
+  });
+}
+
+for (const [field, limit, code, declaration] of [
+  [
+    "maxTurns",
+    100,
+    "AG1001",
+    (n) => `agent A { model ["openai:fixture"]; maxTurns ${n}; output Reply }`,
+  ],
+  [
+    "maxBytes",
+    65536,
+    "AG1002",
+    (n) => `memory Notes { bank "agent-orders"; maxBytes ${n} }`,
+  ],
+]) {
+  test(`${field} accepts both endpoints and rejects fractional or out-of-range values`, () => {
+    for (const n of [1, limit]) {
+      const result = compile(declaration(n));
+      assert.deepEqual(result.diagnostics, [], declaration(n));
+      assert.ok(result.code.length > 0);
+    }
+    for (const n of [0, 1.5, limit + 1]) {
+      const result = compile(declaration(n));
+      assert.deepEqual(
+        result.diagnostics.map((d) => d.code),
+        [code],
+        declaration(n),
       );
-  }
-});
+      assert.equal(result.code, "");
+    }
+  });
+}
 
 test("native Vibe reports a type error at the copied source expression", () => {
   const file = "test/fixtures/bad-type.agent";
@@ -80,7 +103,11 @@ test("native Vibe reports a type error at the copied source expression", () => {
     { encoding: "utf8" },
   );
   assert.notEqual(result.status, 0);
-  assert.match(result.stdout, /bad-type\.agent\(4,\d+\): error TS1360/);
+  assert.match(
+    result.stdout,
+    /bad-type\.agent\(4,\d+\): error TS1360/,
+    result.stdout + result.stderr,
+  );
 });
 
 test("a ladder cannot smuggle additional rungs past its declared bound", () => {
