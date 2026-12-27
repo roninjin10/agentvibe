@@ -1,5 +1,5 @@
 import ts from "typescript";
-import { scan, project } from "./lex.mjs";
+import { scan, project, specifierEdits } from "./lex.mjs";
 
 const forms = new Set([
   "agent",
@@ -39,7 +39,8 @@ const isCap = (value) =>
 const words = (value) => value.split(" ").filter(Boolean);
 
 export function analyze({ source, fileName }) {
-  const { tokens: t, point, moduleSpecifiers } = scan(source);
+  const { tokens: t, point, moduleSpecifiers, typeCommas, bindings } =
+    scan(source);
   const separators = [],
     edits = [],
     diagnostics = [],
@@ -55,6 +56,15 @@ export function analyze({ source, fileName }) {
   }
   const boundary = fresh("__agentvibeBoundary"),
     ceiling = fresh("__agentvibeCeiling");
+  // An untyped team's parameter must not hide a module binding it refers to.
+  const bindsInput =
+    bindings.has("input") ||
+    t.some(
+      ({ text, index }) =>
+        text === "input" &&
+        (forms.has(t[index - 1]?.text) || t[index - 1]?.text === "schema"),
+    );
+  const implicitInput = bindsInput ? fresh("input") : "input";
   let importedRuntime = false;
   const replace = (token, text) =>
     edits.push({ start: token.start, end: token.end, text });
@@ -69,7 +79,7 @@ export function analyze({ source, fileName }) {
     let start = a + 1;
     for (let i = start; i < b - 1; i++) {
       if (t[i].close !== undefined) i = t[i].close;
-      else if (t[i].text === ",") {
+      else if (t[i].text === "," && !typeCommas.has(t[i].start)) {
         items.push([start, i]);
         start = i + 1;
       }
@@ -162,7 +172,7 @@ export function analyze({ source, fileName }) {
       target,
       pattern,
       patternAt = i + 2,
-      argument = "input";
+      argument = implicitInput;
     if (kind === "team" && t[patternAt]?.text === "(") {
       const end = t[patternAt].close;
       if (
@@ -237,7 +247,8 @@ export function analyze({ source, fileName }) {
       if (!value(key)) error(at(key), code, "Declare " + key + " in " + name);
     };
     if (kind === "memory") {
-      record.bank = t[field("bank")?.a]?.string;
+      const f = field("bank");
+      record.bank = f && f.b === f.a + 1 ? t[f.a].string : undefined;
       record.maxBytes = Number(value("maxBytes"));
       if (!bank.test(record.bank ?? "") || !bounded(value("maxBytes"), 65536))
         error(
@@ -415,7 +426,7 @@ export function analyze({ source, fileName }) {
       }
       replace(
         t[patternAt],
-        (patternAt === i + 2 ? "= (input: string)" : "") +
+        (patternAt === i + 2 ? "= (" + argument + ": string)" : "") +
           " => Experimental.Patterns." +
           pattern[0] +
           ".run(" +
@@ -473,29 +484,7 @@ export function analyze({ source, fileName }) {
     if (!moduleSpecifiers.has(token.start) || token.string === undefined)
       continue;
     imports.push(token.string);
-    if (!token.string.endsWith(".agent")) continue;
-    if (token.text.slice(0, -1).endsWith(".agent")) {
-      edits.push({ start: token.end - 7, end: token.end - 1, text: ".vibe" });
-      continue;
-    }
-    // Escaped extensions can straddle a physical line. Leave each original
-    // line ending in place and put the decoded path on the final string line.
-    const quoted = JSON.stringify(token.string.slice(0, -6) + ".vibe")
-      .replaceAll("\u2028", "\\u2028")
-      .replaceAll("\u2029", "\\u2029");
-    const parts = [...token.text.matchAll(/[^\r\n\u2028\u2029]+/g)];
-    for (const [index, part] of parts.entries()) {
-      const text =
-        parts.length === 1
-          ? quoted
-          : index === 0
-            ? '"\\'
-            : index === parts.length - 1
-              ? quoted.slice(1)
-              : "\\";
-      const start = token.start + part.index;
-      edits.push({ start, end: start + part[0].length, text });
-    }
+    edits.push(...specifierEdits(token));
   }
   for (let i = 0; i < t.length; i++) {
     const token = t[i],

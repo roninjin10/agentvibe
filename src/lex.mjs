@@ -28,14 +28,47 @@ export function scan(source) {
   // Use the host parser's regex spans even in ordinary control-flow statements.
   const regex = new Set();
   const moduleSpecifiers = new Set();
+  // Commas between type arguments or parameters do not separate list items.
+  const typeCommas = new Set();
+  // Map each function name's offset to the offset of its body.
+  const functionBodies = new Map();
+  const bindings = new Set();
+  const bindingKinds = new Set([
+    K.VariableDeclaration,
+    K.BindingElement,
+    K.FunctionDeclaration,
+    K.ClassDeclaration,
+    K.EnumDeclaration,
+    K.ImportClause,
+    K.ImportSpecifier,
+    K.NamespaceImport,
+  ]);
   const tree = ts.createSourceFile(
     "module.ts",
     source,
     ts.ScriptTarget.Latest,
     true,
   );
-  function collect(node) {
+  function collect(node, moduleScope) {
     if (ts.isRegularExpressionLiteral(node)) regex.add(node.getStart(tree));
+    for (const list of [node.typeArguments, node.typeParameters]) {
+      if (!list) continue;
+      for (const item of list.slice(1)) typeCommas.add(item.pos - 1);
+      if (list.hasTrailingComma) typeCommas.add(list.end - 1);
+    }
+    if (
+      (ts.isFunctionDeclaration(node) || ts.isFunctionExpression(node)) &&
+      node.name &&
+      node.body
+    )
+      functionBodies.set(node.name.getStart(tree), node.body.getStart(tree));
+    if (
+      moduleScope &&
+      bindingKinds.has(node.kind) &&
+      node.name &&
+      ts.isIdentifier(node.name)
+    )
+      bindings.add(node.name.text);
     let specifier;
     if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node))
       specifier = node.moduleSpecifier;
@@ -49,9 +82,14 @@ export function scan(source) {
     else if (ts.isExternalModuleReference(node)) specifier = node.expression;
     if (specifier && ts.isStringLiteralLike(specifier))
       moduleSpecifiers.add(specifier.getStart(tree));
-    ts.forEachChild(node, collect);
+    const inner =
+      moduleScope &&
+      !ts.isBlock(node) &&
+      !ts.isFunctionLike(node) &&
+      !ts.isClassLike(node);
+    ts.forEachChild(node, (child) => collect(child, inner));
   }
-  collect(tree);
+  collect(tree, true);
   function next() {
     let kind = scanner.scan();
     if (
@@ -95,7 +133,14 @@ export function scan(source) {
       open.close = token.index;
     }
   }
-  return { tokens, point, moduleSpecifiers };
+  return {
+    tokens,
+    point,
+    moduleSpecifiers,
+    typeCommas,
+    functionBodies,
+    bindings,
+  };
 }
 
 // Apply non-overlapping, single-line replacements. Only original characters
@@ -134,4 +179,41 @@ export function project(source, edits, point) {
   }
   copy(source.length);
   return { code, segments };
+}
+
+// Point one `.agent` specifier at the staged `.vibe` module.
+export function specifierEdits(token) {
+  if (!token.string.endsWith(".agent")) return [];
+  if (token.text.slice(0, -1).endsWith(".agent"))
+    return [{ start: token.end - 7, end: token.end - 1, text: ".vibe" }];
+  // Escaped extensions can straddle a physical line. Leave each original
+  // line ending in place and put the decoded path on the final string line.
+  const quoted = JSON.stringify(token.string.slice(0, -6) + ".vibe")
+    .replaceAll("\u2028", "\\u2028")
+    .replaceAll("\u2029", "\\u2029");
+  const parts = [...token.text.matchAll(/[^\r\n\u2028\u2029]+/g)];
+  return parts.map((part, index) => {
+    const text =
+      parts.length === 1
+        ? quoted
+        : index === 0
+          ? '"\\'
+          : index === parts.length - 1
+            ? quoted.slice(1)
+            : "\\";
+    const start = token.start + part.index;
+    return { start, end: start + part[0].length, text };
+  });
+}
+
+// Helpers carry no declarations, so only their relative imports change.
+export function rewriteImports(source) {
+  const { tokens, point, moduleSpecifiers } = scan(source);
+  const edits = tokens
+    .filter(
+      (token) =>
+        moduleSpecifiers.has(token.start) && token.string?.startsWith("."),
+    )
+    .flatMap((token) => specifierEdits(token));
+  return project(source, edits, point);
 }

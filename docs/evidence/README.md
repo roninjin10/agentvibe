@@ -2,6 +2,8 @@
 
 [The release transcript](offline.txt) comes from a four-vCPU Cloudflare sandbox. After `npm ci`, the verifier entered a fresh Linux network namespace with only loopback and ran the compiler, examples, runtime tests, native eval gates and packed consumer. The final example output was captured twice and compared byte for byte. Wall-clock times in the test runner and audit logger vary.
 
+The [recorded toolchain](toolchain.txt) used Node 24.22.2, Effect 4.1.6 and TypeScript 5.9.3. These results predate the current package requirements of Node 26.15.1, Effect 4.2.1 and TypeScript 6.0.3.
+
 | Check | Observation |
 | --- | --- |
 | QuickJS and streaming | A variable assigned on turn 1 supplied the answer on turn 2. A malformed numeric argument left the handler call count at one. The run and stream returned 42. An unfinished run failed with `turns_exhausted` after two turns. |
@@ -20,8 +22,6 @@ RefundQuality  failed: min_below_threshold: threshold 1, actual 0; regression fo
 
 Inspect the [stream and confinement results](runtime.json), [triage roster and graph](triage.json), [native compiler diagnostics](diagnostics.txt), [toolchain](toolchain.txt) and the [first upstream probe](upstream-probe.txt). The [runtime tests](../../test/runtime.test.mjs) assert each boundary using synthetic data. [GitHub Actions history](https://github.com/roninjin10/agentvibe/actions/workflows/ci.yml)
 
-## Cloudflare Actions runner
+## CI runner
 
-The CI workflow requests the repository-specific `agentvibe-cfbox` runner label. The [launcher](../../scripts/cf-runner.sh) mints a one-job GitHub runner configuration, starts an empty Cloudflare sandbox and verifies GitHub's runner archive digest. The sandbox receives the one-job configuration. The control host retains its GitHub and cfbox credentials.
-
-Each queued job needs a runner. On a control host with `gh`, repository runner-administration permission and `cfbox`, invoke `bash scripts/cf-runner.sh` to supply one. Checkouts, installs and tests execute inside its sandbox. Runner provisioning can be triggered by an organization's trusted CI scheduler.
+The [CI workflow](../../.github/workflows/ci.yml) runs on GitHub-hosted `ubuntu-latest` runners. The [Cloudflare launcher](../../scripts/cf-runner.sh) is optional and only serves workflows that explicitly request the `agentvibe-cfbox` label.

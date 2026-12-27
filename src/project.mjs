@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import ts from "typescript";
 import { analyze } from "./lower.mjs";
+import { rewriteImports } from "./lex.mjs";
 
 const cli = path.join(
   path.dirname(fileURLToPath(import.meta.resolve("vibelang/package.json"))),
@@ -133,8 +134,14 @@ export function compile(command, files, update = false) {
           );
         suites.push({ suite, baseline, stagedBaseline });
       }
-    } else
+    } else {
       imports = ts.preProcessFile(code).importedFiles.map((i) => i.fileName);
+      if (imports.some((s) => s.startsWith(".") && s.endsWith(".agent"))) {
+        const result = rewriteImports(code);
+        mappings.set(target, { ...result, fileName: name });
+        code = result.code;
+      }
+    }
     write(target, code);
     if (entryFiles.has(file)) roots.push(target);
     for (const spec of imports) {

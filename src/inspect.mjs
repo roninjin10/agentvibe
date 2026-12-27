@@ -5,15 +5,13 @@ import { scan } from "./lex.mjs";
 export function inspect(result, source) {
   const declarations = result.declarations;
   const lookup = new Map(declarations.map((d) => [d.name, d]));
-  const { tokens } = scan(source);
+  const { tokens, functionBodies } = scan(source);
+  const at = new Map(tokens.map((token) => [token.start, token]));
   const functions = new Map();
-  for (const token of tokens) {
-    if (token.text !== "function") continue;
-    const name = tokens[token.index + 1],
-      params = tokens[token.index + 2];
-    if (params?.text !== "(" || params.close === undefined) continue;
-    const body = tokens[params.close + 1];
-    if (body?.text === "{" && body.close !== undefined)
+  for (const [nameStart, bodyStart] of functionBodies) {
+    const name = at.get(nameStart),
+      body = at.get(bodyStart);
+    if (name && body?.text === "{" && body.close !== undefined)
       functions.set(name.text, tokens.slice(body.index + 1, body.close));
   }
   const edges = [];
