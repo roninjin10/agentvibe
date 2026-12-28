@@ -10,3 +10,10 @@ Give each agent a concrete output schema, a literal turn limit and an ordered li
 Use `AgentName.run(prompt)` with an injected model in tests, `.stream(prompt)` for events, and `.live(prompt)` for the declared provider chain. A scripted layer takes raw JavaScript cell bodies and creates a fresh cursor per provision. Use `Experimental.Test.replay` when the application controls the prompt. Read the [language reference](docs/language.md) for team slots, memory and policy syntax.
 
 Run `agentvibe inspect` to review capabilities and stage links, then `agentvibe check` on the edited file. Handle each ReviewLoop outcome with Vibe's `match`. Store the baseline next to its source. Run `agentvibe eval` during normal development and review score changes before committing the result of an explicit `eval --update`.
+
+## Tested diagnostic
+
+<!-- smithers:examples -->
+- A memory bank cannot exceed 65,536 bytes. The compiler reports `AG1002`. [Test](test/docs.test.mjs#L23)
+<!-- tests c065b620f7d9f75c710d04aa27ff7efa3e84fdfd53d4773d0905bc5b7eedc5ff -->
+<!-- /smithers:examples -->

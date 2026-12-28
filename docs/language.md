@@ -78,3 +78,10 @@ Run `agentvibe eval --update file.agent` to write a baseline beside the source. 
 VibeLang 0.0.16 uses the CLI projection for custom extensions. Relative `.agent` imports, including those in `.ts` and `.vibe` helpers, become `.vibe` imports in a temporary project. Run commands from the project root. Relative modules inside that root and installed package imports resolve through the normal toolchain. Use an ESM project with Node 26.15.1 or newer. The generated check configuration activates `"vibe": { "experimental": ["builtins"] }`. [VIP-84 proposal](https://github.com/smithersai/vibelang/blob/vibe/docs/design/vips/0084-project-file-types.md)
 
 `inspect` lists agents, resolved policy and memory declarations, model order, team slot expressions and edges found in module-local functions. Computed calls and external implementations require reading the corresponding stage.
+
+## Tested diagnostic
+
+<!-- smithers:examples -->
+- A memory bank cannot exceed 65,536 bytes. The compiler reports `AG1002`. [Test](../test/docs.test.mjs#L23)
+<!-- tests c065b620f7d9f75c710d04aa27ff7efa3e84fdfd53d4773d0905bc5b7eedc5ff -->
+<!-- /smithers:examples -->

@@ -65,3 +65,12 @@ See the [language reference](docs/language.md) for the lowering contract and the
 ## Shared lowering contract
 
 The [type-only contract](src/lowering.d.mts) describes the line-based lowerers used by AgentVibe, OntoVibe, PolicyVibe and EthVibe with VibeLang 0.0.16. It lives beside AgentVibe's compiler tooling because that VibeLang release does not export these types. The other dialects pin the file by commit and check its digest offline. Keep dialect-specific analysis and diagnostics in their own modules. When the contract changes, update each pinned copy and run its consumer and source mapping tests with `npm test`.
+
+## Tested diagnostic
+
+<!-- smithers:examples -->
+- A memory bank cannot exceed 65,536 bytes. The compiler reports `AG1002`. [Test](test/docs.test.mjs#L23)
+<!-- tests c065b620f7d9f75c710d04aa27ff7efa3e84fdfd53d4773d0905bc5b7eedc5ff -->
+<!-- /smithers:examples -->
+
+[Refresh this example](https://github.com/smithersai/action/blob/95e3ad4ecaf677af14df86ef0fbb9805ea0f3a03/docs/README.md) after changing the test.
