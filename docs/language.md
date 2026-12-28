@@ -82,6 +82,6 @@ VibeLang 0.0.16 uses the CLI projection for custom extensions. Relative `.agent`
 ## Tested diagnostic
 
 <!-- smithers:examples -->
-- A memory bank cannot exceed 65,536 bytes. The compiler reports `AG1002`. [Test](../test/docs.test.mjs#L23)
+- A memory bank cannot exceed 65,536 bytes. The compiler reports `AG1002`. [Test](https://github.com/roninjin10/agentvibe/blob/main/test/docs.test.mjs#L23)
 <!-- tests c065b620f7d9f75c710d04aa27ff7efa3e84fdfd53d4773d0905bc5b7eedc5ff -->
 <!-- /smithers:examples -->

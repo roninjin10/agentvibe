@@ -69,8 +69,8 @@ The [type-only contract](src/lowering.d.mts) describes the line-based lowerers u
 ## Tested diagnostic
 
 <!-- smithers:examples -->
-- A memory bank cannot exceed 65,536 bytes. The compiler reports `AG1002`. [Test](test/docs.test.mjs#L23)
+- A memory bank cannot exceed 65,536 bytes. The compiler reports `AG1002`. [Test](https://github.com/roninjin10/agentvibe/blob/main/test/docs.test.mjs#L23)
 <!-- tests c065b620f7d9f75c710d04aa27ff7efa3e84fdfd53d4773d0905bc5b7eedc5ff -->
 <!-- /smithers:examples -->
 
-[Refresh this example](https://github.com/smithersai/action/blob/95e3ad4ecaf677af14df86ef0fbb9805ea0f3a03/docs/README.md) after changing the test.
+[Refresh this example](https://github.com/smithersai/action/blob/40d0826e9f0fab38e189aa64ab8fa6a25af23303/docs/README.md) after changing the test.

@@ -14,6 +14,6 @@ Run `agentvibe inspect` to review capabilities and stage links, then `agentvibe 
 ## Tested diagnostic
 
 <!-- smithers:examples -->
-- A memory bank cannot exceed 65,536 bytes. The compiler reports `AG1002`. [Test](test/docs.test.mjs#L23)
+- A memory bank cannot exceed 65,536 bytes. The compiler reports `AG1002`. [Test](https://github.com/roninjin10/agentvibe/blob/main/test/docs.test.mjs#L23)
 <!-- tests c065b620f7d9f75c710d04aa27ff7efa3e84fdfd53d4773d0905bc5b7eedc5ff -->
 <!-- /smithers:examples -->
