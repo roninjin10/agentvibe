@@ -57,7 +57,7 @@ eval RefundQuality for ticket {
 }
 ```
 
-The target is a named Effect function. Each case supplies its positional arguments in `input`. A suite requires a nonempty literal case list, a scorer list and a numeric minimum between 0 and 1. Tolerance can also be set between 0 and 1. The lowering exports the native suite from the main module. The companion `*.eval.vibe` default-exports the suites for that source.
+The target is a named Effect function. Each case supplies its positional arguments in `input`. A suite requires nonempty array literals for both `cases` and `scorers` and a numeric minimum between 0 and 1. Both lists allow a trailing comma and reject holes and spreads. Tolerance can also be set between 0 and 1. The lowering exports the native suite from the main module. The companion `*.eval.vibe` default-exports the suites for that source.
 
 Run `agentvibe eval --update file.agent` to write a baseline beside the source. Commit the reviewed `*.eval.baseline.json`. Normal `agentvibe eval file.agent` requires that baseline, forwards the native report and exit status, and keeps the committed file intact. The runtime distinguishes passing (0), failing or regressed (1) and inconclusive (5). A sibling `*.eval.recording.json` is staged when present. Use `Experimental.Test.replay` for application-authored prompts or a fresh `scripted([...cellBodies])` layer from `agentvibe/testing` for agent-loop turns.
 

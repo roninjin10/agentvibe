@@ -447,20 +447,15 @@ export function analyze({ source, fileName }) {
       );
       replace(t[open], ",");
       replace(t[close], "});");
-      const f = field("cases"),
-        cases = f && array(f.a, f.b);
-      if (
-        !cases?.length ||
-        cases.some(([a, b]) => a === b || t[a].text === "...")
-      )
-        error(
-          at("cases"),
-          "AG1006",
-          "Declare a nonempty literal list of cases",
-        );
-      const sc = field("scorers");
-      if (!sc || !array(sc.a, sc.b)?.length)
-        error(at("scorers"), "AG1006", "Declare a nonempty scorer list");
+      for (const key of ["cases", "scorers"]) {
+        const f = field(key),
+          items = f && array(f.a, f.b);
+        if (
+          !items?.length ||
+          items.some(([a, b]) => a === b || t[a].text === "...")
+        )
+          error(at(key), "AG1006", "Declare a nonempty literal list of " + key);
+      }
       const gate = field("gate");
       const g =
         gate && t[gate.a]?.text === "{" && t[gate.a].close === gate.b - 1

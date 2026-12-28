@@ -95,6 +95,25 @@ for (const [field, limit, code, declaration] of [
   });
 }
 
+test("eval scorers reject holes and spreads but allow a trailing comma", () => {
+  const suite = (scorers) =>
+    compile(`eval Quality for answer {
+  cases [{ name: "one", input: [1], expected: 1 }]
+  scorers ${scorers}
+  gate { min 1 }
+}`);
+  for (const list of ["[]", "[,]", "[...[]]", "[s,,]", "[s,...more]"]) {
+    const result = suite(list);
+    assert.deepEqual(
+      result.diagnostics.map(({ code, line, column }) => [code, line, column]),
+      [["AG1006", 3, 3]],
+      list,
+    );
+    assert.equal(result.code, "");
+  }
+  assert.deepEqual(suite("[Experimental.Scorer.exact,]").diagnostics, []);
+});
+
 test("native Vibe reports a type error at the copied source expression", () => {
   const file = "test/fixtures/bad-type.agent";
   const result = spawnSync(
