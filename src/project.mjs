@@ -11,7 +11,7 @@ import {
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
-import ts from "typescript";
+import { ts } from "./typescript.cjs";
 import { analyze } from "./lower.mjs";
 import { rewriteImports } from "./lex.mjs";
 

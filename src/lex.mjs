@@ -1,4 +1,4 @@
-import ts from "typescript";
+import { ts } from "./typescript.cjs";
 
 // The TypeScript scanner owns string escapes, comments and template chunks.
 // Collapse a whole template (including interpolations) into one expression token.

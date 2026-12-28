@@ -1,4 +1,4 @@
-import ts from "typescript";
+import { ts } from "./typescript.cjs";
 import { scan, project, specifierEdits } from "./lex.mjs";
 
 const forms = new Set([
