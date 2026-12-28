@@ -9,11 +9,12 @@ import {
   writeFileSync,
 } from "node:fs";
 import path from "node:path";
+import { hash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import { ts } from "./typescript.cjs";
 import { analyze } from "./lower.mjs";
-import { rewriteImports } from "./lex.mjs";
+import { isAgentImport, isRelative, rewriteImports } from "./lex.mjs";
 
 const cli = path.join(
   path.dirname(fileURLToPath(import.meta.resolve("vibelang/package.json"))),
@@ -68,7 +69,7 @@ export function errors(result) {
     .join("\n");
 }
 function relativeSource(parent, spec) {
-  if (!spec.startsWith(".")) return;
+  if (!isRelative(spec)) return;
   const base = path.resolve(path.dirname(parent), spec);
   const candidates = [base];
   if (base.endsWith(".js"))
@@ -77,6 +78,37 @@ function relativeSource(parent, spec) {
     for (const ext of [".ts", ".vibe", ".js", "/index.ts", "/index.js"])
       candidates.push(base + ext);
   return candidates.find((p) => existsSync(p) && statSync(p).isFile());
+}
+
+// A build may cover just one entry in a shared destination. Remember only
+// its generated suite files and leave replacements from other builds alone.
+function trackCompanion(cache, file, src, out, hasSuite) {
+  const name = local(file);
+  const manifest = path.join(cache, "suites", name + ".json");
+  if (!hasSuite && !existsSync(manifest)) return;
+  const previous = existsSync(manifest) ? JSON.parse(read(manifest)) : {};
+  const current = {};
+  const stem = name.slice(0, -6) + ".eval";
+  for (const [dir, suffixes] of [
+    [src, [".vibe", ".d.vibe.ts", ".baseline.json"]],
+    [out, [".js", ".js.map", ".d.ts", ".d.ts.map"]],
+  ]) {
+    for (const suffix of suffixes) {
+      const staged = path.join(dir, stem + suffix);
+      const built = path.join(cache, "build", stem + suffix);
+      if (existsSync(staged)) {
+        if (hasSuite) current[suffix] = hash("sha256", read(staged));
+      } else if (
+        previous[suffix] &&
+        existsSync(built) &&
+        hash("sha256", read(built)) === previous[suffix]
+      ) {
+        rmSync(built);
+      }
+    }
+  }
+  if (hasSuite) write(manifest, JSON.stringify(current));
+  else rmSync(manifest);
 }
 
 export function compile(command, files, update = false) {
@@ -132,11 +164,11 @@ export function compile(command, files, update = false) {
             recording,
             stagedBaseline.replace(/\.baseline\.json$/, ".recording.json"),
           );
-        suites.push({ suite, baseline, stagedBaseline });
+        suites.push({ file, suite, baseline, stagedBaseline });
       }
     } else {
       imports = ts.preProcessFile(code).importedFiles.map((i) => i.fileName);
-      if (imports.some((s) => s.startsWith(".") && s.endsWith(".agent"))) {
+      if (imports.some(isAgentImport)) {
         const result = rewriteImports(code);
         mappings.set(target, { ...result, fileName: name });
         code = result.code;
@@ -226,6 +258,10 @@ export function compile(command, files, update = false) {
           write(path.join(destination, path.relative(src, file)), read(file));
       }
       cpSync(out, destination, { recursive: true });
+      const suiteFiles = new Set(suites.map((s) => s.file));
+      for (const file of entryFiles)
+        if (file.endsWith(".agent"))
+          trackCompanion(cache, file, src, out, suiteFiles.has(file));
       console.log(path.relative(root, destination));
     }
     if (command === "eval") {

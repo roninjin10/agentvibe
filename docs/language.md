@@ -1,6 +1,6 @@
 # The .agent language
 
-A module is a VibeLang module with contextual declarations at module scope. Each declaration below exports its binding. An explicit `export` is also accepted. Identifiers such as `agent` remain available in ordinary expressions, parameters and property names. Separate fields with semicolons, or start the next field on a new line. Bracketed expressions can span lines. Expressions run under Vibe's native type and Effect checks.
+A module is a VibeLang module with contextual declarations at module scope. Each declaration below exports its binding. An explicit `export` is also accepted. Identifiers such as `agent` remain available in ordinary expressions, parameters and property names. Separate fields with semicolons or commas, or start the next field on a new line. Bracketed expressions can span lines. Expressions run under Vibe's native type and Effect checks.
 
 ## Agents and tools
 
@@ -35,7 +35,7 @@ The inline memory form is `memory "agent-orders" maxBytes 2048`. Named and inlin
 
 ## Teams
 
-`team Review pattern panel { ... }` exports a function taking a string. Use `team Review(ticket: Ticket) pattern panel { ... }` to specify a typed input. Stage expressions use ordinary Vibe or TypeScript. The compiler passes the stages to the matching `Experimental.Patterns` function.
+`team Review pattern panel { ... }` exports a function taking a string. Use `team Review(ticket: Ticket) pattern panel { ... }` to specify a single typed input. Types such as `Record<string, number>` may contain commas. Stage expressions use ordinary Vibe or TypeScript. The compiler passes the stages to the matching `Experimental.Patterns` function.
 
 | Pattern | Required slots | Other slots and bound |
 | --- | --- | --- |
@@ -57,7 +57,7 @@ eval RefundQuality for ticket {
 }
 ```
 
-The target is a named Effect function. Each case supplies its positional arguments in `input`. A suite requires nonempty array literals for both `cases` and `scorers` and a numeric minimum between 0 and 1. Both lists allow a trailing comma and reject holes and spreads. Tolerance can also be set between 0 and 1. The lowering exports the native suite from the main module. The companion `*.eval.vibe` default-exports the suites for that source.
+The target is a named Effect function. Each case supplies its positional arguments in `input`. A suite requires nonempty array literals for both `cases` and `scorers` and a numeric minimum between 0 and 1. Both lists allow a trailing comma and reject holes and spreads. Tolerance can also be set between 0 and 1. The lowering exports the native suite from the main module. The companion `*.eval.vibe` default-exports the suites for that source. A successful rebuild removes obsolete companion outputs for the requested entries. The compiler tracks generated files under `.agentvibe/suites` so a partial build preserves other entries and manually modified outputs.
 
 Run `agentvibe eval --update file.agent` to write a baseline beside the source. Commit the reviewed `*.eval.baseline.json`. Normal `agentvibe eval file.agent` requires that baseline, forwards the native report and exit status, and keeps the committed file intact. The runtime distinguishes passing (0), failing or regressed (1) and inconclusive (5). A sibling `*.eval.recording.json` is staged when present. Use `Experimental.Test.replay` for application-authored prompts or a fresh `scripted([...cellBodies])` layer from `agentvibe/testing` for agent-loop turns.
 
@@ -75,7 +75,7 @@ Run `agentvibe eval --update file.agent` to write a baseline beside the source. 
 
 `import { lower } from "agentvibe/lower"` exposes the pure, synchronous VIP-84 interface. Pass `{ fileName, source }`; the result is `{ code, diagnostics, segments }`. Copied spans use one-based lines and UTF-16 columns. Source and lowered code have the same number of lines, including CRLF inputs. The CLI maps native errors in copied spans back to their source columns. Generated text uses a line-level fallback.
 
-VibeLang 0.0.16 uses the CLI projection for custom extensions. Relative `.agent` imports, including those in `.ts` and `.vibe` helpers, become `.vibe` imports in a temporary project. Run commands from the project root. Relative modules inside that root and installed package imports resolve through the normal toolchain. Use an ESM project with Node 26.15.1 or newer. The generated check configuration activates `"vibe": { "experimental": ["builtins"] }`. [VIP-84 proposal](https://github.com/smithersai/vibelang/blob/vibe/docs/design/vips/0084-project-file-types.md)
+VibeLang 0.0.16 uses the CLI projection for custom extensions. Relative `.agent` imports, including those in `.ts` and `.vibe` helpers, become `.vibe` imports in a temporary project. This includes dynamic imports with a literal string or a template without substitutions. Package paths such as `pkg/child.agent` stay unchanged. Run commands from the project root. Relative modules inside that root and installed package imports resolve through the normal toolchain. Use an ESM project with Node 26.15.1 or newer. The generated check configuration activates `"vibe": { "experimental": ["builtins"] }`. [VIP-84 proposal](https://github.com/smithersai/vibelang/blob/vibe/docs/design/vips/0084-project-file-types.md)
 
 `inspect` lists agents, resolved policy and memory declarations, model order, team slot expressions and edges found in module-local functions. Computed calls and external implementations require reading the corresponding stage.
 

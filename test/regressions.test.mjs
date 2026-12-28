@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -26,12 +27,13 @@ test("helpers can import .agent modules through check and build", async (t) => {
   });
   const files = {
     "child.agent": "export const total = 21\n",
+    "lazy.agent": "export const value = 42\n",
     "host.ts":
       'import { total } from "./child.agent";\nexport const doubled: number = total * 2;\nexport const label = "./child.agent";\n',
     "relay.vibe":
       'import { total } from "./child.agent"\nexport const relayed = total\n',
     "entry.agent":
-      'import { doubled } from "./host.ts"\nimport { relayed } from "./relay.vibe"\nexport const answer = doubled + relayed\n',
+      'import { doubled } from "./host.ts"\nimport { relayed } from "./relay.vibe"\nexport const answer = doubled + relayed\nexport const load = () => import(`./lazy.agent`)\n',
   };
   for (const [name, source] of Object.entries(files))
     writeFileSync(path.join(dir, name), source);
@@ -39,9 +41,74 @@ test("helpers can import .agent modules through check and build", async (t) => {
     assert.equal(compileProject(command, [path.join(dir, "entry.agent")]), 0);
   }
   const entry = pathToFileURL(path.resolve(built, "entry.js"));
-  assert.equal((await import(entry.href)).answer, 63);
+  const module = await import(entry.href);
+  assert.equal(module.answer, 63);
+  assert.equal((await module.load()).value, 42);
   const host = await import(new URL("./host.js", entry).href);
   assert.equal(host.label, "./child.agent");
+});
+
+test("rebuilding one entry retires its removed eval only after success", (t) => {
+  mkdirSync(".agentvibe", { recursive: true });
+  const dir = mkdtempSync(".agentvibe/rebuild-");
+  const built = path.join(".agentvibe/build", dir);
+  t.after(() => {
+    for (const folder of [dir, built, path.join(".agentvibe/suites", dir)])
+      rmSync(folder, { recursive: true, force: true });
+  });
+  const entry = path.join(dir, "entry.agent");
+  const other = path.join(dir, "other.agent");
+  const source = "export effect function echo(n: number) { return n }";
+  const suite = `
+eval Quality for echo {
+  cases [{ name: "echo", input: [1], expected: 1 }]
+  scorers [Experimental.Scorer.exact]
+  gate { min 1 }
+}`;
+  for (const file of [entry, other]) writeFileSync(file, source + suite);
+  writeFileSync(path.join(dir, "entry.eval.baseline.json"), "{}");
+  assert.equal(compileProject("build", [entry, other]), 0);
+  const companion = path.join(built, "entry.eval");
+  const outputs = [".vibe", ".d.vibe.ts", ".js", ".d.ts", ".baseline.json"];
+  for (const suffix of outputs) assert.ok(existsSync(companion + suffix), suffix);
+
+  writeFileSync(entry, "agent Broken {");
+  assert.throws(() => compileProject("build", [entry]), /AG1000/);
+  assert.ok(existsSync(companion + ".js"));
+
+  writeFileSync(entry, source);
+  assert.equal(compileProject("build", [entry]), 0);
+  for (const suffix of outputs)
+    assert.equal(existsSync(companion + suffix), false, suffix);
+  assert.ok(existsSync(path.join(built, "other.eval.js")));
+  assert.ok(existsSync(path.join(dir, "entry.eval.baseline.json")));
+});
+
+test("escalation counts comma-separated fallback slots toward maxRounds", () => {
+  const team = (rounds, accept) =>
+    compile(`team T pattern escalation {
+      maxRounds ${rounds}; rungs [a]; accept ${accept}, fallback: b
+    }`);
+  const invalid = team(1, "() => false");
+  assert.deepEqual(invalid.diagnostics.map((d) => d.code), ["AG1004"]);
+  assert.equal(invalid.code, "");
+  assert.deepEqual(invalid.segments, []);
+  const valid = team(2, "adapt<string, Route>(check)");
+  assert.deepEqual(valid.diagnostics, []);
+  assert.deepEqual(valid.declarations[0].slots, {
+    rungs: "[a]",
+    accept: "adapt<string, Route>(check)",
+    fallback: "b",
+  });
+});
+
+test("a typed team takes exactly one input, including complex types", () => {
+  const team = (inputs) =>
+    codes(`team T(${inputs}) pattern escalation { maxRounds 1, rungs [a] }`);
+  for (const inputs of ["x: string, y: number", "x:", "x: A, y: B, z: C"])
+    assert.deepEqual(team(inputs), ["AG1004"], inputs);
+  for (const type of ["Map<string, Box<A, B>>", "[A, B]", "(a: A, b: B) => C"])
+    assert.deepEqual(team("x: " + type), [], type);
 });
 
 test("named and inline memory banks both require one literal", () => {

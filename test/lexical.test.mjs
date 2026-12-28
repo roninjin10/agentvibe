@@ -1,12 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { lower } from "agentvibe/lower";
 import { rewriteImports } from "../src/lex.mjs";
 
 // A module is a list of parts: a string is kept verbatim, a [before, after]
 // pair is replaced. The expected output and positions come from the parts alone,
 // so the oracle needs no TypeScript scanner or parser.
-// Not covered: import(`./x.agent`) and imports inside template interpolations.
-// Both currently stay unrewritten, and these tests do not endorse that.
+// Imports inside template interpolations are outside this test matrix.
 const EXT = [".agent", ".vibe"];
 const TAIL = [' import "./tail', EXT, '"; export const tail = "🌿";'];
 
@@ -48,6 +48,10 @@ function check(label, parts) {
     `actual:   ${JSON.stringify(code)}`,
   ].join("\n");
   assert.equal(code, after.code, replay);
+  const lowered = lower({ fileName: "module.agent", source: before.code });
+  assert.deepEqual(lowered.diagnostics, [], replay);
+  assert.equal(lowered.code, after.code, replay);
+  assert.deepEqual(lowered.segments, segments, replay);
 
   const actual = segments.flatMap(({ source: s, lowered: l }) => {
     assert.equal(s.length, l.length, replay);
@@ -123,6 +127,16 @@ for (const [name, specifier] of Object.entries(specifiers))
         check(`${form} | ${gap} | ${name}`, ["/* 🌱 */ ", ...parts, ...TAIL]);
       }
   });
+
+test("only static relative templates become quoted module paths", () => {
+  check("static template", [
+    "const load = () => import(",
+    ["`./child.agent`", '"./child.vibe"'],
+    "); const pkg = import(`pkg/child.agent`);",
+    "const dynamic = import(`./${name}.agent`);",
+    ...TAIL,
+  ]);
+});
 
 test("import lookalikes stay intact beside a rewritten import", () => {
   for (const decoy of [

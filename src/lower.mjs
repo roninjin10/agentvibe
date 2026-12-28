@@ -73,19 +73,24 @@ export function analyze({ source, fileName }) {
   const error = (token, code, message) =>
     diagnostics.push({ line: token.line, column: token.column, code, message });
   const raw = (a, b) => (a < b ? source.slice(t[a].start, t[b - 1].end) : "");
-  function array(a, b) {
-    if (t[a]?.text !== "[" || t[a].close !== b - 1) return null;
+  const comma = (token) => token.text === "," && !typeCommas.has(token.start);
+  // Return half-open ranges inside a bracketed array or parameter list.
+  function listItems(a, b) {
     const items = [];
     let start = a + 1;
     for (let i = start; i < b - 1; i++) {
       if (t[i].close !== undefined) i = t[i].close;
-      else if (t[i].text === "," && !typeCommas.has(t[i].start)) {
+      else if (comma(t[i])) {
         items.push([start, i]);
         start = i + 1;
       }
     }
     if (start < b - 1) items.push([start, b - 1]);
     return items;
+  }
+  function array(a, b) {
+    if (t[a]?.text !== "[" || t[a].close !== b - 1) return null;
+    return listItems(a, b);
   }
   function literals(a, b, kind) {
     const items = array(a, b);
@@ -100,7 +105,7 @@ export function analyze({ source, fileName }) {
       return null;
     return items.map(([x]) => (kind === "name" ? t[x].text : t[x].string));
   }
-  function parseFields(open, allowed, nested = false, boundsOnly = []) {
+  function parseFields(open, allowed, boundsOnly = []) {
     const entries = new Map();
     const close = t[open].close;
     for (let i = open + 1; i < close; ) {
@@ -115,7 +120,7 @@ export function analyze({ source, fileName }) {
         error(key, "AG1000", "Duplicate field " + key.text);
       if (t[i]?.text === ":") i++;
       const a = i;
-      while (i < close && t[i].text !== ";" && !(nested && t[i].text === ",")) {
+      while (i < close && t[i].text !== ";" && !comma(t[i])) {
         if (i > a && t[i].line > t[i - 1].line && allowed.includes(t[i].text))
           break;
         i = (t[i].close ?? i) + 1;
@@ -137,7 +142,7 @@ export function analyze({ source, fileName }) {
     return entries;
   }
   function validatePolicy(open, record) {
-    const entries = parseFields(open, words(fields.policy), true);
+    const entries = parseFields(open, words(fields.policy));
     if (!entries.has("allow"))
       error(
         t[open],
@@ -175,8 +180,10 @@ export function analyze({ source, fileName }) {
       argument = implicitInput;
     if (kind === "team" && t[patternAt]?.text === "(") {
       const end = t[patternAt].close;
+      const inputs = end === undefined ? [] : listItems(patternAt, end + 1);
       if (
-        end === undefined ||
+        inputs.length !== 1 ||
+        inputs[0][1] <= patternAt + 3 || // Missing type after the colon.
         !identifier(t[patternAt + 1]) ||
         t[patternAt + 2]?.text !== ":"
       ) {
@@ -232,7 +239,7 @@ export function analyze({ source, fileName }) {
       pattern && !["reviewLoop", "debate"].includes(target)
         ? ["maxRounds"]
         : [];
-    const entries = parseFields(open, allowed, false, boundsOnly);
+    const entries = parseFields(open, allowed, boundsOnly);
     const field = (key) => entries.get(key);
     const value = (key) => {
       const f = field(key);
@@ -459,7 +466,7 @@ export function analyze({ source, fileName }) {
       const gate = field("gate");
       const g =
         gate && t[gate.a]?.text === "{" && t[gate.a].close === gate.b - 1
-          ? parseFields(gate.a, words(fields.gate), true)
+          ? parseFields(gate.a, words(fields.gate))
           : new Map();
       for (const key of ["min", "tolerance"]) {
         if (key === "tolerance" && !g.has(key)) continue;

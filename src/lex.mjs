@@ -124,7 +124,11 @@ export function scan(source) {
       kind,
       index: tokens.length,
     };
-    if (kind === K.StringLiteral) token.string = scanner.getTokenValue();
+    if (
+      kind === K.StringLiteral ||
+      (kind === K.NoSubstitutionTemplateLiteral && moduleSpecifiers.has(start))
+    )
+      token.string = scanner.getTokenValue();
     tokens.push(token);
     if (["(", "{", "["].includes(token.text)) groups.push(token);
     const opener = { ")": "(", "}": "{", "]": "[" }[token.text];
@@ -181,17 +185,29 @@ export function project(source, edits, point) {
   return { code, segments };
 }
 
-// Point one `.agent` specifier at the staged `.vibe` module.
+export const isRelative = (spec) => /^\.{1,2}(?:\/|$)/.test(spec);
+export const isAgentImport = (spec) =>
+  isRelative(spec) && spec.endsWith(".agent");
+
+// Point one relative `.agent` specifier at the staged `.vibe` module.
 export function specifierEdits(token) {
-  if (!token.string.endsWith(".agent")) return [];
-  if (token.text.slice(0, -1).endsWith(".agent"))
+  if (!isAgentImport(token.string)) return [];
+  // VibeLang rewrites quoted dynamic imports to .js during emit. Normalize
+  // a static template to a quoted string so the emitted module runs in Node.
+  if (
+    token.kind !== ts.SyntaxKind.NoSubstitutionTemplateLiteral &&
+    token.text.slice(0, -1).endsWith(".agent")
+  )
     return [{ start: token.end - 7, end: token.end - 1, text: ".vibe" }];
   // Escaped extensions can straddle a physical line. Leave each original
   // line ending in place and put the decoded path on the final string line.
   const quoted = JSON.stringify(token.string.slice(0, -6) + ".vibe")
     .replaceAll("\u2028", "\\u2028")
     .replaceAll("\u2029", "\\u2029");
-  const parts = [...token.text.matchAll(/[^\r\n\u2028\u2029]+/g)];
+  const parts = [
+    ...token.text.matchAll(/([^\r\n\u2028\u2029]*)(?:\r\n|[\r\n\u2028\u2029]|$)/g),
+  ];
+  parts.pop(); // Empty match after the closing quote.
   return parts.map((part, index) => {
     const text =
       parts.length === 1
@@ -202,7 +218,7 @@ export function specifierEdits(token) {
             ? quoted.slice(1)
             : "\\";
     const start = token.start + part.index;
-    return { start, end: start + part[0].length, text };
+    return { start, end: start + part[1].length, text };
   });
 }
 
@@ -210,10 +226,7 @@ export function specifierEdits(token) {
 export function rewriteImports(source) {
   const { tokens, point, moduleSpecifiers } = scan(source);
   const edits = tokens
-    .filter(
-      (token) =>
-        moduleSpecifiers.has(token.start) && token.string?.startsWith("."),
-    )
-    .flatMap((token) => specifierEdits(token));
+    .filter((token) => moduleSpecifiers.has(token.start))
+    .flatMap(specifierEdits);
   return project(source, edits, point);
 }
